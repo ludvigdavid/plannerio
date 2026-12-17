@@ -22,6 +22,34 @@ button{cursor:pointer}
 </head>
 <body>
 <style>
+.gate{position:fixed;inset:0;z-index:5000;background:var(--sea);display:grid;place-items:center;padding:20px}
+.gate.off{display:none}
+.gbox{background:var(--bg);border-radius:20px;padding:28px 26px;width:min(380px,100%);text-align:center;box-shadow:0 20px 60px rgb(0 0 0/.18)}
+.gbox h2{font-size:28px;line-height:1.05;margin:0 0 6px;font-weight:800}
+.gbox p{margin:0 0 20px;color:var(--mute);font-size:15px}
+.pins{display:grid;grid-template-columns:repeat(4,56px);gap:10px;justify-content:center}
+.pins input{height:64px;border:2px solid var(--line);border-radius:14px;background:var(--bg);text-align:center;font-size:28px;font-weight:800;color:var(--ink)}
+.pins input:focus{border-color:var(--fly);outline:none}
+.gbox.bad .pins input{border-color:#c0262d;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.gerr{min-height:22px;margin-top:12px;font-size:14px;color:#c0262d}
+</style>
+<div class="gate" id="gate"><form class="gbox" id="gbox" autocomplete="off"><h2>Hong Kong &amp; Philippines</h2><p>Enter the 4-digit code to open the trip</p>
+<div class="pins"><input id="pin0" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 1"><input id="pin1" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 2"><input id="pin2" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 3"><input id="pin3" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 4"></div><div class="gerr" id="gerr"></div></form></div>
+<script>
+{const H="471c4f024f04efdb5128df7303bd993aa45792d09d06ff9104935af141fba89f",K="plannerio-unlocked",g=document.getElementById("gate"),ins=[...document.querySelectorAll(".pins input")];
+let ok=false;try{ok=localStorage.getItem(K)===H}catch(e){}
+if(ok)g.classList.add("off");else setTimeout(()=>ins[0].focus(),50);
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+async function check(){const c=ins.map(i=>i.value).join("");if(c.length<4)return;
+ if(await sha("plannerio:"+c)===H){try{localStorage.setItem(K,H)}catch(e){}g.classList.add("off");dispatchEvent(new Event("resize"))}
+ else{const b=document.getElementById("gbox");b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");document.getElementById("gerr").textContent="Wrong code, try again";ins.forEach(i=>i.value="");ins[0].focus()}}
+ins.forEach((el,i)=>{el.addEventListener("input",()=>{el.value=el.value.replace(/\D/g,"").slice(-1);if(el.value&&i<3)ins[i+1].focus();check()});
+ el.addEventListener("keydown",e=>{if(e.key==="Backspace"&&!el.value&&i>0){ins[i-1].focus();ins[i-1].value=""}});
+ el.addEventListener("paste",e=>{const t=(e.clipboardData.getData("text")||"").replace(/\D/g,"").slice(0,4);if(t){e.preventDefault();t.split("").forEach((d,j)=>ins[j].value=d);check()}})});
+document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault();check()});}
+</script>
+<style>
 .app{display:grid;grid-template-columns:minmax(0,1fr) 440px;height:100vh}
 #map{height:100%;background:var(--sea)}
 .mapwrap{position:relative}
