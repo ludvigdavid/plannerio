@@ -225,6 +225,8 @@ h3{font-size:15px;margin:22px 0 8px;font-weight:800}
 .btn:hover{background:var(--soft)}
 .btn.pri{background:var(--fly);border-color:var(--fly);color:#fff}
 .btn.del{color:#c0262d}
+.bkg{display:grid;gap:8px}
+.bkg .btn{width:100%}
 .rates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .rates label{font-size:13px;color:var(--mute)}
 .rates input{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
@@ -408,7 +410,7 @@ const lbl=x=>x.kind==='leg'?(x.name||`${byId(x.from)?.name||'?'} → ${byId(x.to
 
 /* ---------- store ---------- */
 let db=null;const LK='trip-hk-ph-2027';
-const APP_VERSION='2026-12-18 00:18';
+const APP_VERSION='2026-12-18 00:20';
 const MIGR=[['cebu-2026-12-18',items=>{
  const up=(match,data)=>{const i=items.findIndex(match);if(i>=0)items[i]={...items[i],...data};else items.push(data)};
  const isF=(x,n)=>x.kind==='leg'&&new RegExp('^'+n.replace(' ','\\s?')+'$','i').test((x.name||'').trim());
@@ -675,7 +677,10 @@ function renderSet(){
  const el=$('p-set'),ms=mapStyle();
  let h=`<h2>Settings</h2><h3 style="margin-top:0">Map style</h3><div class="seg2" id="msSeg" style="max-width:420px;grid-template-columns:repeat(3,minmax(0,1fr))">${MS.map(([k,t])=>`<button type="button" data-ms="${k}" class="${ms===k?'on':''}">${t}</button>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">Saved on this device.</p>
  <h3>Exchange rates to SEK</h3><div class="rates">${CURS.filter(c=>c!=='SEK').map(c=>`<label>1 ${c}<input id="rate-${c}" type="number" step="any" inputmode="decimal" value="${esc(S.settings.rates?.[c]??'')}"></label>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">Rough rates, not live. Check them before you rely on the totals.</p>
- <h3>Backup and restore</h3><p class="muted" style="font-size:14px;margin:0 0 8px">Copy the whole plan as text to move it to another computer or keep it safe. Pasting a full backup replaces the plan on this device.</p><textarea id="bk" placeholder="Paste a backup here"></textarea><div class="btnrow"><button class="btn" id="bkCopy">Copy backup</button><button class="btn" id="bkLoad">Restore pasted</button></div>`;
+ <h3>Backup and restore</h3><p class="muted" style="font-size:14px;margin:0 0 8px">Save the whole plan as a file to move it to another computer or keep it safe. Opening a full backup replaces the plan on this device.</p>
+ ${(()=>{const bt=[`<button class="btn" id="bkDl">Download</button>`,CANSHARE?`<button class="btn" id="bkShare">Save to Drive</button>`:'',`<label class="btn" style="display:grid;place-items:center;cursor:pointer">Open file<input type="file" id="bkFile" accept=".json,application/json" hidden></label>`,`<button class="btn" id="bkCopy">Copy text</button>`].filter(Boolean);return`<div class="bkg" style="grid-template-columns:repeat(${bt.length===4?2:3},minmax(0,1fr))">${bt.join('')}</div>`})()}
+ <p class="muted" style="font-size:13px;margin:10px 0 6px">${CANSHARE?'"Save to Drive" opens the share menu, where you pick Google Drive.':'To keep it in Google Drive, download the file and drag it into Drive.'}</p>
+ <details style="margin-top:6px"><summary style="font-size:14px">Paste backup text instead</summary><textarea id="bk" placeholder="Paste a backup here" style="margin-top:8px"></textarea><div class="btnrow"><button class="btn" id="bkLoad">Restore pasted</button></div></details>`;
  h+=`<h3>App version</h3><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px"><span>You are on <b>${esc(APP_VERSION)}</b><br><span class="muted" id="verStat">${esc(VSTAT)}</span></span>${VNEW?'<button class="btn pri" id="verGo" style="flex:none">Reload to update</button>':'<button class="btn" id="verChk" style="flex:none">Check for updates</button>'}</div>`;
  if(document.getElementById('gate'))h+=`<h3>Code lock</h3><div class="btnrow" style="justify-content:flex-start"><button class="btn" id="lockNow">Lock this device</button></div>`;
  el.innerHTML=h;
@@ -789,6 +794,19 @@ $('ov').addEventListener('click',e=>{if(e.target===$('ov'))closeEditor()});
 let undo=null;
 $('dDel').onclick=()=>{const x=byId(draft?.id);if(!x)return closeEditor();const linked=S.items.filter(l=>l.kind==='leg'&&(l.from===x.id||l.to===x.id));closeEditor();delItem(x.id);linked.forEach(l=>delItem(l.id));undo=[x,...linked];toast(`Deleted ${lbl(x)}${linked.length?` and ${linked.length} route${linked.length>1?'s':''}`:''}`,true)};
 let restoreUndo=null;
+function doRestore(text){let d;try{d=JSON.parse(text);if(!Array.isArray(d.items))throw 0}catch(err){toast('That does not look like a backup');return}
+  const full=d.items.length>=5&&d.items.some(x=>x.kind==='place')&&d.items.some(x=>x.kind==='leg');
+  const before=JSON.parse(JSON.stringify(S.items));
+  if(full){const keep=new Set(d.items.map(x=>x.id));before.filter(x=>!keep.has(x.id)).forEach(x=>delItem(x.id))}
+  d.items.forEach(putItem);if(d.settings){S.settings={...S.settings,...d.settings};putSettings()}
+  undo=null;restoreUndo=before;if($('bk'))$('bk').value='';toast(full?`Plan replaced with the backup (${d.items.length} items)`:`Updated ${d.items.length} item${d.items.length>1?'s':''}`,true)}
+const bkName=()=>'trip-backup-'+DK(new Date())+'.json';
+const bkText=()=>JSON.stringify({app:'hk-ph-trip',saved:new Date().toISOString(),items:S.items,settings:S.settings},null,1);
+async function dlBackup(){const t=bkText();
+ if(TILES){const u=URL.createObjectURL(new Blob([t],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=bkName();document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Backup downloaded');return}
+ try{const dl=await window.claude?.use?.('downloads');if(!dl){toast('Downloads are not available here, use Copy text');return}await dl.save({filename:bkName(),data:t});toast('Backup saved')}catch(err){toast('The download was cancelled')}}
+async function shareBackup(){try{const f=new File([bkText()],bkName(),{type:'application/json'});await navigator.share({files:[f],title:'Trip backup'})}catch(err){if(err?.name!=='AbortError')toast('Sharing did not work here, use Download instead')}}
+let CANSHARE=false;try{CANSHARE=TILES&&!!navigator.canShare&&navigator.canShare({files:[new File(['{}'],'t.json',{type:'application/json'})]})}catch(e){}
 $('toastU').onclick=()=>{if(restoreUndo){const keep=new Set(restoreUndo.map(x=>x.id));S.items.filter(x=>!keep.has(x.id)).forEach(x=>delItem(x.id));restoreUndo.forEach(putItem);restoreUndo=null;toast('Back to how it was');return}if(undo){undo.forEach(putItem);undo=null;toast('Restored')}};
 let tt;function toast(t,u=false){$('toastT').textContent=t;$('toastU').style.display=u?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),u?6000:2200)}
 
@@ -853,14 +871,11 @@ document.querySelector('.side').addEventListener('click',e=>{
  if(e.target.id==='verGo'){goNew();return}
  if(e.target.id==='lockNow'){try{localStorage.removeItem('plannerio-unlocked')}catch(err){}location.reload();return}
  if(e.target.id==='bkCopy'){navigator.clipboard?.writeText(JSON.stringify({items:S.items,settings:S.settings})).then(()=>toast('Backup copied'),()=>{$('bk').value=JSON.stringify({items:S.items,settings:S.settings});$('bk').select();toast('Select all and copy the text')});return}
- if(e.target.id==='bkLoad'){let d;try{d=JSON.parse($('bk').value);if(!Array.isArray(d.items))throw 0}catch(err){toast('That does not look like a backup');return}
-  const full=d.items.length>=5&&d.items.some(x=>x.kind==='place')&&d.items.some(x=>x.kind==='leg');
-  const before=JSON.parse(JSON.stringify(S.items));
-  if(full){const keep=new Set(d.items.map(x=>x.id));before.filter(x=>!keep.has(x.id)).forEach(x=>delItem(x.id))}
-  d.items.forEach(putItem);if(d.settings){S.settings={...S.settings,...d.settings};putSettings()}
-  undo=null;restoreUndo=before;$('bk').value='';toast(full?`Plan replaced with the backup (${d.items.length} items)`:`Updated ${d.items.length} item${d.items.length>1?'s':''}`,true)}
+ if(e.target.id==='bkLoad'){doRestore($('bk').value);return}
+ if(e.target.id==='bkDl'){dlBackup();return}
+ if(e.target.id==='bkShare'){shareBackup();return}
 });
-document.querySelector('.side').addEventListener('change',e=>{const m=e.target.id.match(/^rate-(\w+)$/);if(m){const v=parseFloat(e.target.value);if(v>0){S.settings.rates={...S.settings.rates,[m[1]]:v};putSettings()}}});
+document.querySelector('.side').addEventListener('change',e=>{if(e.target.id==='bkFile'){const f=e.target.files?.[0];if(f)f.text().then(doRestore);e.target.value='';return}const m=e.target.id.match(/^rate-(\w+)$/);if(m){const v=parseFloat(e.target.value);if(v>0){S.settings.rates={...S.settings.rates,[m[1]]:v};putSettings()}}});
 addEventListener('claude:export',e=>e.detail?.setRows?.('#p-trip',sorted().map(x=>({When:x.start||'',What:lbl(x),Type:x.kind==='leg'?x.mode:x.type,Status:x.status,Paid:x.paid?'yes':'no',Price:x.price??'',Currency:x.cur||'',Code:x.ref||'',Notes:x.notes||''}))));
 
 const hot=window.claude?.hot;
