@@ -260,6 +260,24 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 .sw input{width:22px;height:22px;accent-color:var(--ok)}
 .dfoot{display:flex;gap:8px;margin-top:18px;align-items:center}
 .dfoot .sp{flex:1}
+.dlg.wide{width:min(980px,100%)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:16px}
+.oc{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px;position:relative}
+.oc.best{border-color:var(--ok)}.oc.ch{border-color:var(--fly);box-shadow:0 0 0 1px var(--fly)}
+.oc .tag{position:absolute;top:-10px;left:12px;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--ok);color:#fff}
+.oc.ch .tag{background:var(--fly)}
+.oc h4{margin:4px 0 0;font-size:17px;line-height:1.2}
+.oc h4 a{color:inherit}
+.oc .tot{font-size:26px;font-weight:800;line-height:1.1;margin-top:4px}
+.oc .sub{font-size:13px;color:var(--mute)}
+.oc .diff{font-size:13px;font-weight:700;color:var(--warn)}
+.oc .diff.zero{color:var(--ok)}
+.oc .nt{font-size:14px;margin-top:4px;white-space:pre-wrap}
+.oc .act{display:flex;gap:6px;margin-top:auto;padding-top:10px}
+.oc .act .btn{flex:1;padding:0 8px;height:38px}
+.oc .act .btn.x{flex:none;width:38px;padding:0}
+.oform{border-top:1px solid var(--line);padding-top:14px}
+.oform h3{margin:0 0 10px}
 .toast{position:fixed;z-index:3000;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:none;align-items:center;gap:14px;font-size:14px;box-shadow:0 10px 30px rgb(0 0 0/.25);white-space:nowrap}
 .toast.on{display:flex}
 .toast button{background:none;border:0;color:var(--fly);font-weight:800;height:32px}
@@ -449,9 +467,11 @@ function itemRow(x){
  const st=P(x.start);let sub='';
  if(x.kind==='leg'){const A=byId(x.from),B=byId(x.to);sub=`${A?.name||'?'} → ${B?.name||'?'}`;if(hasT(x.start))sub=fT(st)+(x.end&&hasT(x.end)?'–'+fT(P(x.end)):'')+' · '+sub}
  else if(x.type==='hotel'&&x.end){const n=nights(x);sub=`${n} night${n===1?'':'s'} · until ${fD(P(x.end))}`}else sub=TYPES.find(t=>t[0]===x.type)?.[1]||'';
+ if(x.choice)sub=x.choice+' · '+sub;
+ if(x.options?.length&&!x.chosen)sub=`${x.options.length} option${x.options.length>1?'s':''} to compare · `+sub;
  if(x.notes)sub+=' · '+x.notes;
  return`<button class="it ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}</div><div class="s">${esc(sub)}</div></span><span class="p">${rowPrice(x)}<br>${chip(x)}</span></button>`}
-function rowPrice(x){const g=groupOf(x);if(g.length<2)return priceTxt(x)||'<span class="muted">–</span>';
+function rowPrice(x){const g=groupOf(x);if(g.length<2){if(!priced(x)&&x.options?.length&&!x.chosen){const m=Math.min(...x.options.map(o=>optTot(x,o)).filter(v=>v!=null));return isFinite(m)?`<span class="muted" style="font-size:12px;font-weight:600">from</span> ${kr(m)}`:'<span class="muted">–</span>'}return priceTxt(x)||'<span class="muted">–</span>'}
  if(g[0].id!==x.id)return'<span class="muted" style="font-weight:600">Included</span>';
  const t=gsum(g);return t==null?`<span class="muted">– · ${g.length} ${gword(g)}</span>`:`${kr(t)}<span class="muted" style="font-weight:600;font-size:12px;display:block">for ${g.length} ${gword(g)}</span>`}
 function renderTrip(){
@@ -549,12 +569,14 @@ function openEditor(x,fresh=false){
  if(leg)h+=`<label class="sw w"><input type="checkbox" id="e-onmap" ${onMap(draft)?'checked':''}>Show this route on the map</label>`;
  if(leg)h+=`<label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="booked">Booked</button></div></label>`;
  const grp=fresh?[draft]:groupOf(byId(draft.id)||draft);
+ if(!fresh&&grp.length<2){const n=(draft.options||[]).length;h+=`<div class="w"><button type="button" class="btn" id="e-opts" style="width:100%">${n?`Compare options (${n})`:'Compare options for this '+(leg?'route':'stay')}</button></div>`}
  if(grp.length>1){const t=gsum(grp);h+=`<div class="w alert" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:12px"><span>Booked together with ${grp.length-1} other ${grp.length>2?'items':'item'}${t!=null?' · <b>'+kr(t)+'</b> in total':''}. The price is set for the whole booking.</span><button type="button" class="btn" id="e-bp" style="flex:none">Edit price</button></div><label class="w">Booking code<input id="e-ref" value="${esc(draft.ref||'')}" autocomplete="off"></label><label class="w">Notes<textarea id="e-notes">${esc(draft.notes||'')}</textarea></label></div>`}else
  h+=`<label>Price<input id="e-price" type="number" step="any" inputmode="decimal" value="${esc(draft.price??'')}" placeholder="0"></label><label>Currency<select id="e-cur">${opt(CURS.map(c=>[c,c]),draft.cur||'SEK')}</select></label>
  <label class="sw"><input type="checkbox" id="e-paid" ${draft.paid?'checked':''}>Paid</label><label>Paid by<select id="e-payer">${opt([...pp.map(p=>[p,p]),['both','Split 50/50, settled']],draft.payer||pp[0])}</select></label>
  <label>For<select id="e-for">${opt([['both','Both of us'],...pp.map(p=>[p,p+' only'])],draft.forWho||'both')}</select></label><label>Booking code<input id="e-ref" value="${esc(draft.ref||'')}" autocomplete="off"></label>
  <label class="w">Notes<textarea id="e-notes">${esc(draft.notes||'')}</textarea></label></div>`;
  $('dBody').innerHTML=h;
+ const eo=$('e-opts');if(eo)eo.onclick=()=>{const id=draft.id;closeEditor();openOptions(id)};
  const ebp=$('e-bp');if(ebp)ebp.onclick=()=>{const ids=groupOf(byId(draft.id)).map(y=>y.id);closeEditor();openBookingPrice(ids)};
  const setSt=s=>{draft.status=s;$('e-st').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===s))};setSt(draft.status||'plan');
  $('e-st').onclick=e=>{const b=e.target.closest('button');if(b)setSt(b.dataset.v)};
@@ -562,6 +584,45 @@ function openEditor(x,fresh=false){
  $('dDel').style.visibility=fresh?'hidden':'visible';
  $('ov').classList.add('on');setTimeout(()=>$('e-name')?.focus(),30);
 }
+let optId=null,optEdit=null;
+const nightsFor=x=>x.kind==='place'&&x.type==='hotel'?nights(x):0;
+function optTot(x,o){if(o.price==null||o.price===''||isNaN(+o.price))return null;const n=nightsFor(x);return(+o.price)*(o.per==='night'&&n?n:1)*rate(o.cur||'SEK')}
+function openOptions(id){optId=id;optEdit=null;draft=null;bkIds=null;$('ov').querySelector('.dlg').classList.add('wide');$('dDel').style.visibility='hidden';$('dCancel').style.display='none';$('dSave').textContent='Done';renderOptions();$('ov').classList.add('on');setTimeout(()=>$('o-name')?.focus(),30)}
+function renderOptions(){
+ const x=byId(optId);if(!x)return closeEditor();const n=nightsFor(x),os=x.options||[],tots=os.map(o=>optTot(x,o)),vals=tots.filter(v=>v!=null),min=vals.length?Math.min(...vals):null;
+ $('dTitle').textContent='Options for '+lbl(x);
+ const card=(o,i)=>{const t=tots[i],ch=x.chosen===o.id,best=t!=null&&t===min&&os.length>1;const link=/^https:\/\//.test(o.link||'')?o.link:'';
+  return`<div class="oc ${ch?'ch':best?'best':''}">${ch?'<span class="tag">Chosen</span>':best?'<span class="tag">Cheapest</span>':''}<h4>${link?`<a href="${esc(link)}" target="_blank" rel="noopener">${esc(o.name)}</a>`:esc(o.name)}</h4>
+  <div class="tot">${t!=null?kr(t):'–'}</div><div class="sub">${o.price!=null&&o.price!==''?`${NF.format(+o.price)} ${esc(o.cur||'SEK')}${o.per==='night'?' / night'+(n?` × ${n} nights`:''):' total'}`:'No price yet'}</div>
+  ${t!=null&&min!=null&&os.length>1?`<div class="diff ${t===min?'zero':''}">${t===min?'Lowest price':'+'+kr(t-min)+' vs cheapest'}</div>`:''}${o.notes?`<div class="nt">${esc(o.notes)}</div>`:''}
+  <div class="act"><button type="button" class="btn ${ch?'':'pri'}" data-och="${esc(o.id)}">${ch?'Unchoose':'Choose'}</button><button type="button" class="btn" data-oed="${esc(o.id)}">Edit</button><button type="button" class="btn x" data-orm="${esc(o.id)}" aria-label="Remove ${esc(o.name)}">✕</button></div></div>`};
+ const e=optEdit?os.find(o=>o.id===optEdit):null;
+ $('dBody').innerHTML=`${os.length?`<div class="opts">${os.map(card).join('')}</div>`:`<p class="muted" style="margin:0 0 14px">Add each alternative you find. They line up side by side here, converted to SEK${n?` for ${n} nights`:''}.</p>`}
+ <form class="oform" id="oform"><h3>${e?'Edit option':os.length?'Add another option':'Add the first option'}</h3><div class="fg">
+ <label class="w">Name<input id="o-name" value="${esc(e?.name||'')}" placeholder="${x.kind==='leg'?'e.g. 2GO ferry, 08:00':'e.g. Hotel name'}" autocomplete="off"></label>
+ <label>Price<input id="o-price" type="number" step="any" inputmode="decimal" value="${esc(e?.price??'')}" placeholder="0"></label>
+ <label>Currency<select id="o-cur">${opt(CURS.map(c=>[c,c]),e?.cur||x.cur||'SEK')}</select></label>
+ ${n?`<label class="w">Price is<div class="seg2" id="o-per"><button type="button" data-v="night">Per night</button><button type="button" data-v="total">Total for ${n} nights</button></div></label>`:''}
+ <label class="w">Link<input id="o-link" type="url" value="${esc(e?.link||'')}" placeholder="https://…" autocomplete="off"></label>
+ <label class="w">Notes<textarea id="o-notes" placeholder="Breakfast included, free cancellation…">${esc(e?.notes||'')}</textarea></label></div>
+ <div class="btnrow">${e?'<button type="button" class="btn" id="o-cancel">Cancel edit</button>':''}<button type="submit" class="btn pri">${e?'Save option':'Add option'}</button></div></form>`;
+ let per=e?.per||(n?'night':'total');const sp=v=>{per=v;$('o-per')?.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))};sp(per);
+ $('o-per')&&($('o-per').onclick=ev=>{const b=ev.target.closest('button');if(b)sp(b.dataset.v)});
+ $('oform').onsubmit=ev=>{ev.preventDefault();addOption(per)};
+ $('o-cancel')&&($('o-cancel').onclick=()=>{optEdit=null;renderOptions()});
+}
+function addOption(per){
+ const x=byId(optId);const name=$('o-name').value.trim();if(!name){toast('Give the option a name');$('o-name').focus();return}
+ const v=$('o-price').value,o={id:optEdit||uid(),name,price:v===''?null:+v,cur:$('o-cur').value,per,link:$('o-link').value.trim(),notes:$('o-notes').value.trim()};
+ let os=[...(x.options||[])];const i=os.findIndex(y=>y.id===o.id);if(i<0)os.push(o);else os[i]=o;
+ let nx={...x,options:os};if(x.chosen===o.id)nx=applyChoice(nx,o);
+ optEdit=null;putItem(nx);renderOptions();toast(i<0?'Option added':'Option saved');setTimeout(()=>$('o-name')?.focus(),30);
+}
+function applyChoice(x,o){const n=nightsFor(x);return{...x,chosen:o.id,choice:o.name,price:o.price==null?null:(+o.price)*(o.per==='night'&&n?n:1),cur:o.cur}}
+$('dBody').addEventListener('click',e=>{if(!optId)return;const x=byId(optId);
+ const c=e.target.closest('[data-och]');if(c){const o=x.options.find(y=>y.id===c.dataset.och);if(x.chosen===o.id){const{chosen,choice,...r}=x;putItem({...r,price:null})}else putItem(applyChoice(x,o));renderOptions();toast(x.chosen===o.id?'Choice cleared':'Chose '+o.name);return}
+ const d=e.target.closest('[data-oed]');if(d){optEdit=d.dataset.oed;renderOptions();$('o-name').focus();return}
+ const r=e.target.closest('[data-orm]');if(r){const o=x.options.find(y=>y.id===r.dataset.orm);let nx={...x,options:x.options.filter(y=>y.id!==o.id)};if(x.chosen===o.id){delete nx.chosen;delete nx.choice;nx.price=null}putItem(nx);renderOptions();toast('Removed '+o.name)}});
 let bkIds=null;
 function openBookingPrice(ids){
  const xs=ids.map(byId).filter(Boolean);if(!xs.length)return;bkIds=ids;draft=null;
@@ -575,8 +636,9 @@ function saveBookingPrice(){
  xs.forEach((x,i)=>putItem({...x,price:p==null?null:(i===0?p:0),cur:$('b-cur').value,paid:$('b-paid').checked,payer:$('b-payer').value,forWho:$('b-for').value,status:$('b-paid').checked?'booked':x.status}));
  bkIds=null;closeEditor();toast('Price saved');
 }
-function closeEditor(){$('ov').classList.remove('on');draft=null;bkIds=null}
+function closeEditor(){$('ov').classList.remove('on');draft=null;bkIds=null;optId=null;optEdit=null;$('ov').querySelector('.dlg').classList.remove('wide');$('dCancel').style.display='';$('dSave').textContent='Save'}
 function saveEditor(){
+ if(optId)return closeEditor();
  if(bkIds)return saveBookingPrice();
  if(!draft)return;const g=i=>$(i)?.value;const leg=draft.kind==='leg';
  const x={...draft,name:g('e-name').trim(),start:g('e-start')||'',end:g('e-end')||'',ref:g('e-ref').trim(),notes:g('e-notes').trim()};
@@ -618,7 +680,7 @@ function setPanel(h){const app=document.querySelector('.app');app.classList.togg
 $('ptog').onclick=()=>setPanel(!document.querySelector('.app').classList.contains('nopanel'));
 try{if(localStorage.getItem(PK)==='1')setPanel(true)}catch(e){}
 map.on('click',e=>{if(S.mode!=='place')return;setMode('idle');openEditor({id:uid(),kind:'place',type:'sight',name:'',lat:+e.latlng.lat.toFixed(5),lng:+e.latlng.lng.toFixed(5),status:'plan',cur:'PHP',price:null,created:Date.now()},true)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('ov').classList.contains('on'))closeEditor();else setMode('idle')}if(e.key==='Enter'&&$('ov').classList.contains('on')&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='BUTTON'){e.preventDefault();saveEditor()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('ov').classList.contains('on'))closeEditor();else setMode('idle')}if(e.key==='Enter'&&!optId&&$('ov').classList.contains('on')&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='BUTTON'){e.preventDefault();saveEditor()}});
 function showTab(t){S.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));['trip','money','cal','tix','set'].forEach(k=>$('p-'+k).hidden=k!==t)}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab)};
 document.querySelector('.side').addEventListener('click',e=>{
