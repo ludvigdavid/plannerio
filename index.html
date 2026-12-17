@@ -162,9 +162,14 @@ h3{font-size:15px;margin:22px 0 8px;font-weight:800}
 .alert.good b{color:var(--ok)}
 .fwrap{position:relative;margin-bottom:6px}
 .fwrap.more .fchips{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
+.fwrap.less .fchips{-webkit-mask-image:linear-gradient(90deg,transparent,#000 20%);mask-image:linear-gradient(90deg,transparent,#000 20%)}
+.fwrap.more.less .fchips{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
+.fprev{position:absolute;left:0;top:2px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;line-height:1;display:none;box-shadow:0 2px 8px rgb(0 0 0/.15);z-index:1}
+.fwrap.less .fprev{display:block}
 .fnext{position:absolute;right:0;top:2px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;line-height:1;display:none;box-shadow:0 2px 8px rgb(0 0 0/.15)}
 .fwrap.more .fnext{display:block}
-.fchips{display:flex;scroll-behavior:smooth;gap:6px;overflow-x:auto;padding:2px 0 6px;margin-bottom:6px;scrollbar-width:none}
+.fnext{z-index:1}
+.fchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin-bottom:6px;scrollbar-width:none}
 .fchips::-webkit-scrollbar{display:none}
 .fchips button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;height:36px;padding:0 12px;font-size:14px;font-weight:600;color:var(--mute);white-space:nowrap}
 .fchips button b{font-weight:800;margin-left:5px;color:var(--ink);opacity:.6}
@@ -545,14 +550,14 @@ function renderTrip(){
  const todo=sorted().filter(x=>x.kind==='leg'||x.type!=='airport').filter(x=>needs(x).length).length,all=sorted().filter(x=>x.kind==='leg'||x.type!=='airport').length;
  h+=`<div class="muted" style="font-size:14px;margin:-4px 0 6px"><b style="color:var(--ok)">${all-todo} of ${all}</b> fully planned, ${todo} still need something</div>`;
  const vis=x=>x.kind==='leg'||x.type!=='airport';const ff=(FILTERS.find(f=>f[0]===FILT)||FILTERS[0])[2];
- h+=`<div class="fwrap" id="fwrap"><div class="fchips" id="fchips" role="toolbar" aria-label="Filter the itinerary">${FILTERS.map(([k,t,fn])=>{const n=S.items.filter(x=>vis(x)&&fn(x)).length;return k!=='all'&&!n&&FILT!==k?'':`<button type="button" data-filt="${k}" class="${FILT===k?'on':''}" aria-pressed="${FILT===k}">${t}<b>${n}</b></button>`}).join('')}</div><button type="button" class="fnext" id="fnext" aria-label="More filters">›</button></div>`;
+ h+=`<div class="fwrap" id="fwrap"><button type="button" class="fprev" id="fprev" aria-label="Previous filters">‹</button><div class="fchips" id="fchips" role="toolbar" aria-label="Filter the itinerary">${FILTERS.map(([k,t,fn])=>{const n=S.items.filter(x=>vis(x)&&fn(x)).length;return k!=='all'&&!n&&FILT!==k?'':`<button type="button" data-filt="${k}" class="${FILT===k?'on':''}" aria-pressed="${FILT===k}">${t}<b>${n}</b></button>`}).join('')}</div><button type="button" class="fnext" id="fnext" aria-label="More filters">›</button></div>`;
  const groups={};for(const x of sorted()){if(!ff(x))continue;const k=DK(P(x.start));(groups[k]=groups[k]||[]).push(x)}
  for(const k of Object.keys(groups).sort())h+=`<div class="day"><div>${esc(fD(P(k)))}</div>${groups[k].map(itemRow).join('')}</div>`;
  const loose=S.items.filter(x=>!x.start&&x.kind==='place'&&x.type!=='airport'&&ff(x));
  if(!Object.keys(groups).length&&!loose.length)h+='<div class="empty">Nothing here with this filter.</div>';
  if(loose.length)h+=`<div class="day"><div>Not scheduled yet</div>${loose.map(itemRow).join('')}</div>`;
  el.innerHTML=h;
- const fc=$('fchips');if(fc){const upd=()=>$('fwrap').classList.toggle('more',fc.scrollLeft+fc.clientWidth<fc.scrollWidth-4);fc.scrollLeft=FSL;upd();fc.addEventListener('scroll',()=>{FSL=fc.scrollLeft;upd()});fc.addEventListener('wheel',ev=>{if(Math.abs(ev.deltaY)>Math.abs(ev.deltaX)&&fc.scrollWidth>fc.clientWidth){ev.preventDefault();fc.scrollLeft+=ev.deltaY}},{passive:false});$('fnext').onclick=()=>{fc.scrollLeft+=fc.clientWidth*.7}}
+ const fc=$('fchips');if(fc){const upd=()=>{$('fwrap').classList.toggle('more',fc.scrollLeft+fc.clientWidth<fc.scrollWidth-4);$('fwrap').classList.toggle('less',fc.scrollLeft>4)};fc.scrollLeft=FSL;upd();fc.addEventListener('scroll',()=>{FSL=fc.scrollLeft;upd()});fc.addEventListener('wheel',ev=>{if(Math.abs(ev.deltaY)>Math.abs(ev.deltaX)&&fc.scrollWidth>fc.clientWidth){ev.preventDefault();fc.scrollLeft+=ev.deltaY}},{passive:false});$('fnext').onclick=()=>fc.scrollBy({left:fc.clientWidth*.7,behavior:'smooth'});$('fprev').onclick=()=>fc.scrollBy({left:-fc.clientWidth*.7,behavior:'smooth'})}
 }
 
 /* ---------- money tab ---------- */
