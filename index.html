@@ -474,7 +474,8 @@ function flightTag(x){if(x.kind!=='leg'||x.mode!=='flight')return'';const j=jour
 const gsum=g=>g.some(priced)?g.reduce((a,y)=>a+(sek(y)||0),0):null;
 const gword=g=>g.every(y=>y.mode==='flight')?'flights':'items';
 const onMap=x=>{if(x.onMap===true||x.onMap===false)return x.onMap;const A=byId(x.from),B=byId(x.to);return!(A&&B&&(A.lng<90||B.lng<90))};
-const sk=x=>{const d=P(x.start);return x.kind==='place'&&!hasT(x.start)?+d+(23*60+59)*6e4:+d};
+const ACT=['activity','sight','food'];const isAct=x=>x.kind==='place'&&ACT.includes(x.type);
+const sk=x=>{const d=P(x.start);return x.kind==='place'&&!hasT(x.start)?+d+(isAct(x)?12*60:23*60+59)*6e4:+d};
 const sorted=()=>S.items.filter(x=>x.start).sort((a,b)=>sk(a)-sk(b)||(a.created||0)-(b.created||0));
 function range(){const ds=[];for(const x of S.items){const a=P(x.start),b=P(x.end);if(a)ds.push(a);if(b)ds.push(b)}if(!ds.length)return null;return[new Date(Math.min(...ds)),new Date(Math.max(...ds))]}
 function stayOn(day){const k=DK(day);return S.items.find(x=>x.kind==='place'&&x.type==='hotel'&&x.start&&x.end&&x.start.slice(0,10)<=k&&x.end.slice(0,10)>k)}
@@ -501,13 +502,14 @@ function renderHead(){
 function itemRow(x){
  const st=P(x.start);let sub='';
  if(x.kind==='leg'){const A=byId(x.from),B=byId(x.to);sub=`${A?.name||'?'} → ${B?.name||'?'}`;const ar=arrOf(x);if(hasT(x.start))sub=fT(st)+(ar?'–'+fT(ar):'')+(x.dur&&!hasT(x.end)?` (${hm(x.dur)})`:'')+', '+sub;else if(x.dur)sub=hm(x.dur)+', '+sub}
+ else if(isAct(x)){sub=[hasT(x.start)?fT(st)+(x.dur?'–'+fT(new Date(+st+x.dur*6e4)):''):'',!hasT(x.start)&&x.dur?hm(x.dur):'',x.near&&byId(x.near)?'near '+byId(x.near).name.split(',')[0]:'',TYPES.find(t=>t[0]===x.type)?.[1]||''].filter(Boolean).join(', ')}
  else if(x.type==='hotel'&&x.end){const n=nights(x);sub=`${n} night${n===1?'':'s'}, until ${fD(P(x.end))}`}else sub=TYPES.find(t=>t[0]===x.type)?.[1]||'';
  if(x.choice)sub=x.choice+', '+sub;
  if(x.options?.length&&!x.chosen)sub=`${x.options.length} option${x.options.length>1?'s':''} to compare, `+sub;
  if(x.notes)sub+=', '+x.notes;
  const need=needs(x),done=!need.length;
  return`<button class="it ${done?'done':'todo'} ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)};--c:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}${(t=>t?`<span class="ttag ${t[1]}">${t[0]}</span>`:'')(flightTag(x))}</div><div class="s">${esc(sub)}</div>${done?'<div class="ok">✓ All set</div>':`<div class="need">Needs ${esc(need.join(', '))}</div>`}</span><span class="p">${rowPrice(x)}<br>${chip(x)}</span></button>`}
-function needs(x){const n=[],g=groupOf(x),hasPrice=g.length>1?g.some(priced):priced(x);
+function needs(x){if(isAct(x))return x.start?[]:['a day'];const n=[],g=groupOf(x),hasPrice=g.length>1?g.some(priced):priced(x);
  if(x.status==='plan')n.push(x.options?.length&&!x.chosen?'a choice':'booking');
  if(!hasPrice)n.push('price');
  if(x.kind==='leg'){if(!hasT(x.start))n.push('departure time');if(!hasT(x.end)&&!x.dur)n.push('arrival time or duration')}
@@ -520,7 +522,7 @@ function renderTrip(){
  const el=$('p-trip');if(!S.ready){el.innerHTML='<div class="empty">Loading the trip…</div>';return}
  if(!S.items.length){el.innerHTML='<div class="empty">No places yet. Use <b>Place</b> on the map to add the first one.</div>';return}
  const g=gaps(),planHotels=S.items.filter(x=>x.type==='hotel'&&x.status==='plan').length;
- let h='<h2>Itinerary</h2>';
+ let h='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px"><h2 style="margin:0">Itinerary</h2><button type="button" class="btn pri" id="addAct">+ Activity</button></div>';
  if(g.length)h+=`<div class="alert"><b>${g.length} night${g.length>1?'s':''} without a bed:</b> ${g.map(fD).join(', ')}</div>`;
  else if(planHotels)h+=`<div class="alert"><b>Every night has a stay planned</b>, ${planHotels} still to book</div>`;
  else h+=`<div class="alert good"><b>Every night is booked.</b></div>`;
@@ -596,9 +598,9 @@ function renderCal(){
  let h='<h2>Calendar</h2><p class="muted" style="margin:-6px 0 12px;font-size:14px">Coloured bar is where you sleep, dashed if not booked yet. Tap a day to jump there on the map.</p><div class="cal">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="wd">${d}</div>`).join('');
  const palette=['#d6127e','#0e7fa6','#a8551b','#7a3fb8','#137a4b','#c2410c','#13242e'];const hotels=S.items.filter(x=>x.type==='hotel').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
  for(let d=start;d<=end;d=addD(d,1)){const k=DK(d),inT=d>=s0&&d<=e0,st=stayOn(d),c=st?palette[hotels.indexOf(st)%palette.length]:'var(--mute)';
-  const mv=S.items.filter(x=>x.kind==='leg'&&x.start&&x.start.slice(0,10)===k);
+  const mv=S.items.filter(x=>(x.kind==='leg'||isAct(x))&&x.start&&x.start.slice(0,10)===k);
   const loc=st?st.name:onPlane(d)?'In the air':'';
-  h+=`<button class="cell ${inT?'':'out'} ${g.has(k)?'gap':''} ${k===today?'today':''}" data-day="${k}" style="--c:${c}" aria-label="${esc(fD(d))}${loc?', '+esc(loc):''}"><span class="n">${d.getDate()}${d.getDate()===1||+d===+start?`<small>${esc(d.toLocaleDateString('en-GB',{month:'short'}))}</small>`:''}</span><span class="loc">${esc(loc)}</span><span class="mv">${mv.map(x=>svg(x.mode,2.2)).join('')}</span>${st?`<span class="band ${st.status==='plan'?'plan':''}"></span>`:''}</button>`}
+  h+=`<button class="cell ${inT?'':'out'} ${g.has(k)?'gap':''} ${k===today?'today':''}" data-day="${k}" style="--c:${c}" aria-label="${esc(fD(d))}${loc?', '+esc(loc):''}"><span class="n">${d.getDate()}${d.getDate()===1||+d===+start?`<small>${esc(d.toLocaleDateString('en-GB',{month:'short'}))}</small>`:''}</span><span class="loc">${esc(loc)}</span><span class="mv">${mv.map(x=>svg(icon(x),2.2)).join('')}</span>${st?`<span class="band ${st.status==='plan'?'plan':''}"></span>`:''}</button>`}
  el.innerHTML=h+'</div>'+renderTime();
 }
 
@@ -636,13 +638,17 @@ let draft=null,isNew=false;
 function opt(list,v){return list.map(([k,t])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(t)}</option>`).join('')}
 function openEditor(x,fresh=false){
  draft=JSON.parse(JSON.stringify(x));isNew=fresh;const leg=draft.kind==='leg';
- $('dTitle').textContent=fresh?(leg?'New route':'New place'):'Edit '+(leg?'route':'place');
+ const ia=!leg&&ACT.includes(draft.type);$('dTitle').textContent=fresh?(leg?'New route':ia?'New activity':'New place'):'Edit '+(leg?'route':ia?'activity':'place');
  const places=S.items.filter(p=>p.kind==='place').map(p=>[p.id,p.name]);
  const dt=leg?'datetime-local':'date',v=s=>leg?(s||''):(s||'').slice(0,10);
  const pp=people();
  let h='<div class="fg">';
  if(leg)h+=`<label>From<select id="e-from">${opt(places,draft.from)}</select></label><label>To<select id="e-to">${opt(places,draft.to)}</select></label><label>How<select id="e-mode">${opt(MODES,draft.mode)}</select></label><label>Name or flight no.<input id="e-name" value="${esc(draft.name||'')}" placeholder="e.g. PR 2782"></label>`;
- else h+=`${fresh?`<label class="w">Pick a known spot<select id="e-spot"><option value="">Or type your own below</option>${SPOTS.map((s,i)=>`<option value="${i}">${esc(s[0])}</option>`).join('')}</select></label>`:''}<label class="w">Name<input id="e-name" value="${esc(draft.name||'')}" placeholder="e.g. Hotel name"></label><label>Type<select id="e-type">${opt(TYPES,draft.type)}</select></label><label>Island or area<input id="e-area" value="${esc(draft.area||'')}" placeholder="${esc(draft.lat!=null?areaOf({...draft,area:''})[0]:'')}" autocomplete="off"></label><label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="onsite" title="Buy it there, on the trip">On the spot</button><button type="button" data-v="booked">Booked</button></div></label>`;
+ else h+=`${fresh&&!(ACT.includes(draft.type)&&draft.lat==null)?`<label class="w">Pick a known spot<select id="e-spot"><option value="">Or type your own below</option>${SPOTS.map((s,i)=>`<option value="${i}">${esc(s[0])}</option>`).join('')}</select></label>`:''}<label class="w">Name<input id="e-name" value="${esc(draft.name||'')}" placeholder="${!leg&&ACT.includes(draft.type)?'e.g. Island hopping tour A':'e.g. Hotel name'}"></label><label>Type<select id="e-type">${opt(TYPES,draft.type)}</select></label><label>Island or area<input id="e-area" value="${esc(draft.area||'')}" placeholder="${esc(draft.lat!=null?areaOf({...draft,area:''})[0]:'')}" autocomplete="off"></label><label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="onsite" title="Buy it there, on the trip">On the spot</button><button type="button" data-v="booked">Booked</button></div></label>`;
+ if(!leg&&ACT.includes(draft.type)){
+  h+=`<label>Day<input id="e-start" type="date" value="${esc((draft.start||'').slice(0,10))}"></label><label>Time<input id="e-time" type="time" value="${esc(hasT(draft.start)?draft.start.slice(11,16):'')}"></label><label class="w">Duration<input id="e-dur" value="${esc(draft.dur?hm(draft.dur):'')}" placeholder="Optional, e.g. 3h, 2.5 or 45m" autocomplete="off"></label>`;
+  if(fresh&&draft.lat==null){const stays=S.items.filter(p=>p.type==='hotel');h+=`<label class="w">Where<select id="e-where"><optgroup label="Near one of your stays">${stays.map(p=>`<option value="near:${esc(p.id)}">Near ${esc(p.name)}</option>`).join('')}</optgroup><optgroup label="Known spots">${SPOTS.map((sp,i)=>`<option value="spot:${i}">${esc(sp[0])}</option>`).join('')}</optgroup><option value="map">Pick the exact place on the map…</option></select></label>`}
+ }else
  h+=`<label>${leg?'Departs':'From / check-in'}<input id="e-start" type="${dt}" value="${esc(v(draft.start))}"></label><label>${leg?'Arrives':'To / check-out'}<input id="e-end" type="${dt}" value="${esc(v(draft.end))}"></label>`;
  if(leg)h+=`<label class="w">Duration <span style="font-weight:400">(instead of an exact arrival time)</span><input id="e-dur" value="${esc(draft.dur?hm(draft.dur):'')}" placeholder="e.g. 3h 30m, 2.5 or 45m" autocomplete="off"></label>`;
  if(leg)h+=`<label class="sw w"><input type="checkbox" id="e-onmap" ${onMap(draft)?'checked':''}>Show this route on the map</label>`;
@@ -722,7 +728,9 @@ function saveEditor(){
  if(!draft)return;const g=i=>$(i)?.value;const leg=draft.kind==='leg';
  const x={...draft,name:g('e-name').trim(),start:g('e-start')||'',end:g('e-end')||'',ref:g('e-ref').trim(),notes:g('e-notes').trim()};
  if($('e-price'))Object.assign(x,{price:g('e-price')===''?null:+g('e-price'),cur:g('e-cur'),paid:$('e-paid').checked,payer:g('e-payer'),forWho:g('e-for')});
- if(leg){x.from=g('e-from');x.to=g('e-to');x.mode=g('e-mode');const dv=g('e-dur');if(dv&&dv.trim()){const d=parseDur(dv);if(d==null||d<=0){toast('Write the duration like 3h 30m, 2.5 or 45m');return}x.dur=d}else delete x.dur;x.onMap=$('e-onmap').checked;if(x.from===x.to){toast('Pick two different places');return}}else{x.type=g('e-type');x.area=(g('e-area')||'').trim();if(!x.area)delete x.area;if(!x.name){toast('Give the place a name');return}}
+ if(leg){x.from=g('e-from');x.to=g('e-to');x.mode=g('e-mode');const dv=g('e-dur');if(dv&&dv.trim()){const d=parseDur(dv);if(d==null||d<=0){toast('Write the duration like 3h 30m, 2.5 or 45m');return}x.dur=d}else delete x.dur;x.onMap=$('e-onmap').checked;if(x.from===x.to){toast('Pick two different places');return}}else{x.type=g('e-type');x.area=(g('e-area')||'').trim();if(!x.area)delete x.area;
+  if($('e-time')){const d=g('e-start'),t=g('e-time');x.start=d?(t?d+'T'+t:d):'';x.end='';const dv=g('e-dur');if(dv&&dv.trim()){const dd=parseDur(dv);if(dd==null||dd<=0){toast('Write the duration like 3h, 2.5 or 45m');return}x.dur=dd}else delete x.dur}
+  const wh=$('e-where')?.value;if(wh){if(wh.startsWith('near:')){const p=byId(wh.slice(5));x.near=p.id;const a=Math.random()*6.283;x.lat=+(p.lat+Math.sin(a)*.012).toFixed(5);x.lng=+(p.lng+Math.cos(a)*.012).toFixed(5)}else if(wh.startsWith('spot:')){const sp=SPOTS[+wh.slice(5)];x.lat=sp[2];x.lng=sp[3]}else if(wh==='map'){if(!x.name){toast('Give the activity a name');return}pendingAct=x;closeEditor();setMode('place');$('hint').textContent='Click the map where '+x.name+' is · Esc to cancel'.replace(' · ',', ');return}}if(!x.name){toast('Give the place a name');return}}
  if(x.paid&&x.status==='plan')x.status='booked';
  if(x.start&&x.end&&x.end<x.start){toast('End is before start');return}
  closeEditor();putItem(x);S.sel=x.id;renderAll();toast(isNew?'Added':'Saved');
@@ -758,8 +766,9 @@ const PK='trip-panel-hidden';
 function setPanel(h){const app=document.querySelector('.app');app.classList.toggle('nopanel',h);$('ptog').title=$('ptog').ariaLabel=h?'Show side panel':'Hide side panel';try{localStorage.setItem(PK,h?'1':'')}catch(e){}setTimeout(()=>map.invalidateSize(),60)}
 $('ptog').onclick=()=>setPanel(!document.querySelector('.app').classList.contains('nopanel'));
 try{if(localStorage.getItem(PK)==='1')setPanel(true)}catch(e){}
-map.on('click',e=>{if(S.mode!=='place')return;setMode('idle');openEditor({id:uid(),kind:'place',type:'sight',name:'',lat:+e.latlng.lat.toFixed(5),lng:+e.latlng.lng.toFixed(5),status:'plan',cur:'PHP',price:null,created:Date.now()},true)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('ov').classList.contains('on'))closeEditor();else setMode('idle')}if(e.key==='Enter'&&!optId&&$('ov').classList.contains('on')&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='BUTTON'){e.preventDefault();saveEditor()}});
+let pendingAct=null;
+map.on('click',e=>{if(S.mode!=='place')return;setMode('idle');$('hint').textContent='Click the map where the place is, Esc to cancel';if(pendingAct){const x={...pendingAct,lat:+e.latlng.lat.toFixed(5),lng:+e.latlng.lng.toFixed(5)};pendingAct=null;putItem(x);S.sel=x.id;renderAll();toast('Added '+x.name);return}openEditor({id:uid(),kind:'place',type:'sight',name:'',lat:+e.latlng.lat.toFixed(5),lng:+e.latlng.lng.toFixed(5),status:'plan',cur:'PHP',price:null,created:Date.now()},true)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('ov').classList.contains('on'))closeEditor();else{setMode('idle');pendingAct=null;$('hint').textContent='Click the map where the place is, Esc to cancel'}}if(e.key==='Enter'&&!optId&&$('ov').classList.contains('on')&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='BUTTON'){e.preventDefault();saveEditor()}});
 function showTab(t){S.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));['trip','money','cal','tix','set'].forEach(k=>$('p-'+k).hidden=k!==t)}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab)};
 document.querySelector('.side').addEventListener('click',e=>{
@@ -769,6 +778,7 @@ document.querySelector('.side').addEventListener('click',e=>{
  const bp=e.target.closest('[data-bprice]');if(bp){openBookingPrice(bp.dataset.bprice.split(','));return}
  const pay=e.target.closest('[data-pay]');if(pay){const x=byId(pay.dataset.pay);putItem({...x,paid:true});toast('Marked as paid');return}
  const cp=e.target.closest('[data-copy]');if(cp){navigator.clipboard?.writeText(cp.dataset.copy).then(()=>toast('Copied '+cp.dataset.copy),()=>toast('Copy not allowed here'));return}
+ if(e.target.id==='addAct'){const last=sorted().filter(x=>x.type==='hotel').find(x=>P(x.end)>new Date())||S.items.find(x=>x.type==='hotel');openEditor({id:uid(),kind:'place',type:'activity',name:'',status:'plan',cur:'PHP',price:null,start:'',created:Date.now()},true);return}
  const ex=e.target.closest('[data-exp]');if(ex){const k=ex.dataset.exp;TOPEN.has(k)?TOPEN.delete(k):TOPEN.add(k);renderCal();return}
  const pk=e.target.closest('[data-pick]');if(pk){select(pk.dataset.pick);if(innerWidth<=900)scrollTo({top:0,behavior:'smooth'});return}
  const jp=e.target.closest('[data-jump]');if(jp){const t=jp.dataset.jump==='cal'?document.querySelector('#p-cal .cal'):$(jp.dataset.jump);t?.scrollIntoView({behavior:'smooth',block:'start'});return}
