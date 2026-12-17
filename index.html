@@ -325,12 +325,17 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 .oc .act .btn.x{flex:none;width:38px;padding:0}
 .oform{border-top:1px solid var(--line);padding-top:14px}
 .oform h3{margin:0 0 10px}
+.upd{position:fixed;z-index:3000;left:50%;top:14px;transform:translateX(-50%);background:var(--fly);color:#fff;border-radius:12px;padding:6px 6px 6px 16px;display:none;align-items:center;gap:8px;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgb(0 0 0/.25);white-space:nowrap}
+.upd.on{display:flex}
+.upd button{border:0;background:rgb(255 255 255/.18);color:#fff;font-weight:800;height:34px;padding:0 12px;border-radius:8px}
+.upd #updX{background:none;padding:0 8px}
 .toast{position:fixed;z-index:3000;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:none;align-items:center;gap:14px;font-size:14px;box-shadow:0 10px 30px rgb(0 0 0/.25);white-space:nowrap}
 .toast.on{display:flex}
 .toast button{background:none;border:0;color:var(--fly);font-weight:800;height:32px}
 </style>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle"><h2 id="dTitle">Edit</h2><div id="dBody"></div>
 <div class="dfoot"><button class="btn del" id="dDel">Delete</button><span class="sp"></span><button class="btn" id="dCancel">Cancel</button><button class="btn pri" id="dSave">Save</button></div></div></div>
+<div class="upd" id="upd" role="status"><span>A new version of the app is available</span><button id="updGo">Reload</button><button id="updX" aria-label="Dismiss">✕</button></div>
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastU">Undo</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -403,6 +408,7 @@ const lbl=x=>x.kind==='leg'?(x.name||`${byId(x.from)?.name||'?'} → ${byId(x.to
 
 /* ---------- store ---------- */
 let db=null;const LK='trip-hk-ph-2027';
+const APP_VERSION='2026-12-18 00:10';
 const MIGR=[['cebu-2026-12-18',items=>{
  const up=(match,data)=>{const i=items.findIndex(match);if(i>=0)items[i]={...items[i],...data};else items.push(data)};
  const isF=(x,n)=>x.kind==='leg'&&new RegExp('^'+n.replace(' ','\\s?')+'$','i').test((x.name||'').trim());
@@ -670,6 +676,7 @@ function renderSet(){
  let h=`<h2>Settings</h2><h3 style="margin-top:0">Map style</h3><div class="seg2" id="msSeg" style="max-width:420px;grid-template-columns:repeat(3,minmax(0,1fr))">${MS.map(([k,t])=>`<button type="button" data-ms="${k}" class="${ms===k?'on':''}">${t}</button>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">Saved on this device.</p>
  <h3>Exchange rates to SEK</h3><div class="rates">${CURS.filter(c=>c!=='SEK').map(c=>`<label>1 ${c}<input id="rate-${c}" type="number" step="any" inputmode="decimal" value="${esc(S.settings.rates?.[c]??'')}"></label>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">Rough rates, not live. Check them before you rely on the totals.</p>
  <h3>Backup and restore</h3><p class="muted" style="font-size:14px;margin:0 0 8px">Copy the whole plan as text to keep it safe or send it to someone. Paste a backup in the box to restore it.</p><textarea id="bk" placeholder="Paste a backup here"></textarea><div class="btnrow"><button class="btn" id="bkCopy">Copy backup</button><button class="btn" id="bkLoad">Restore pasted</button></div>`;
+ h+=`<h3>App version</h3><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px"><span>You are on <b>${esc(APP_VERSION)}</b><br><span class="muted" id="verStat">${esc(VSTAT)}</span></span>${VNEW?'<button class="btn pri" id="verGo" style="flex:none">Reload to update</button>':'<button class="btn" id="verChk" style="flex:none">Check for updates</button>'}</div>`;
  if(document.getElementById('gate'))h+=`<h3>Code lock</h3><div class="btnrow" style="justify-content:flex-start"><button class="btn" id="lockNow">Lock this device</button></div>`;
  el.innerHTML=h;
 }
@@ -784,6 +791,19 @@ $('dDel').onclick=()=>{const x=byId(draft?.id);if(!x)return closeEditor();const 
 $('toastU').onclick=()=>{if(undo){undo.forEach(putItem);undo=null;toast('Restored')}};
 let tt;function toast(t,u=false){$('toastT').textContent=t;$('toastU').style.display=u?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),u?6000:2200)}
 
+/* ---------- version ---------- */
+let VSTAT='',VNEW=false;
+function goNew(){if(TILES)location.replace(location.pathname+'?v='+Date.now()+location.hash);else location.reload()}
+async function checkVer(manual){const set=t=>{VSTAT=t;const el=$('verStat');if(el)el.textContent=t};
+ if(manual)set('Checking…');
+ try{const r=await fetch('index.html?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/APP_VERSION='([^']+)'/);
+  if(!m){if(manual)set('Could not read the latest version');return}
+  if(m[1]>APP_VERSION){VNEW=true;set('A newer version is available: '+m[1]);renderSet();$('upd').classList.add('on');if(manual)renderSet()}
+  else if(manual)set('You have the latest version. Checked '+fT(new Date()))
+ }catch(e){if(manual)set('Could not check right now')}}
+$('updGo').onclick=goNew;$('updX').onclick=()=>$('upd').classList.remove('on');
+setTimeout(()=>checkVer(false),3000);
+
 /* ---------- map style ---------- */
 const MSK='trip-map-style';
 const MS=TILES?[['sea','Colour'],['white','White'],['blue','Blue grey']]:[['sea','Blue sea'],['white','White'],['blue','Blue grey']];
@@ -828,6 +848,8 @@ document.querySelector('.side').addEventListener('click',e=>{
  const dy=e.target.closest('[data-day]');if(dy){const d=P(dy.dataset.day),st=stayOn(d);const leg=S.items.find(x=>x.kind==='leg'&&x.start?.slice(0,10)===dy.dataset.day);const t=st||leg;if(t){select(t.id);if(innerWidth<=900)scrollTo({top:0,behavior:'smooth'})}else toast('Nothing planned that day');return}
  const gt=e.target.closest('[data-goto]');if(gt){e.preventDefault();showTab(gt.dataset.goto);return}
  const ms=e.target.closest('[data-ms]');if(ms){setMapStyle(ms.dataset.ms);return}
+ if(e.target.id==='verChk'){checkVer(true);return}
+ if(e.target.id==='verGo'){goNew();return}
  if(e.target.id==='lockNow'){try{localStorage.removeItem('plannerio-unlocked')}catch(err){}location.reload();return}
  if(e.target.id==='bkCopy'){navigator.clipboard?.writeText(JSON.stringify({items:S.items,settings:S.settings})).then(()=>toast('Backup copied'),()=>{$('bk').value=JSON.stringify({items:S.items,settings:S.settings});$('bk').select();toast('Select all and copy the text')});return}
  if(e.target.id==='bkLoad'){try{const d=JSON.parse($('bk').value);if(!Array.isArray(d.items))throw 0;d.items.forEach(putItem);if(d.settings){S.settings={...S.settings,...d.settings};putSettings()}toast(`Restored ${d.items.length} items`)}catch(err){toast('That does not look like a backup')}}
