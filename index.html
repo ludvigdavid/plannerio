@@ -543,7 +543,7 @@ let tt;function toast(t,u=false){$('toastT').textContent=t;$('toastU').style.dis
 const MSK='trip-map-style';
 function mapStyle(){try{return localStorage.getItem(MSK)||'sea'}catch(e){return'sea'}}
 function setMapStyle(v){try{localStorage.setItem(MSK,v)}catch(e){}applyMapStyle();renderSet()}
-function applyMapStyle(){const w=mapStyle()==='white';if(TILES){if(tileL)map.removeLayer(tileL);tileL=L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${w?'light_all':'voyager_labels_under'}/{z}/{x}/{y}{r}.png?key=${CARTO_KEY}`,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);tileL.bringToBack()}document.querySelector('.app').classList.toggle('mw',w);$('bStyleL').textContent=w?'Blue map':'White map';$('bStyle').title=w?'Switch to blue sea map':'Switch to white map'}
+function applyMapStyle(){const w=mapStyle()==='white';if(TILES){if(tileL)map.removeLayer(tileL);tileL=L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${w?'light_nolabels':'voyager_nolabels'}/{z}/{x}/{y}{r}.png?key=${CARTO_KEY}`,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);tileL.bringToBack()}document.querySelector('.app').classList.toggle('mw',w);$('bStyleL').textContent=w?'Blue map':'White map';$('bStyle').title=w?'Switch to blue sea map':'Switch to white map'}
 $('bStyle').onclick=()=>setMapStyle(mapStyle()==='white'?'sea':'white');
 if(TILES)document.querySelector('.app').classList.add('tiles');
 applyMapStyle();
