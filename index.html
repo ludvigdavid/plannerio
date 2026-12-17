@@ -414,6 +414,12 @@ function focus(x){if(!x)return;if(x.kind==='place')map.flyTo([x.lat,x.lng],Math.
 function select(id,fly=true){S.sel=id;drawPins();drawLegs();renderTrip();if(fly)focus(byId(id))}
 
 /* ---------- derived ---------- */
+const AL={EY:'Etihad',PR:'Philippine Airlines','5J':'Cebu Pacific',CX:'Cathay Pacific',UO:'HK Express',Z2:'AirAsia'};
+const air=x=>x.kind==='leg'&&x.mode==='flight'?(x.name||'').match(/^([A-Z0-9]{2})\s?\d/)?.[1]:null;
+const bkey=x=>x.ref||(air(x)?'@'+air(x):'_'+x.id);
+function groupOf(x){if(x.status!=='booked')return[x];const k=bkey(x);if(k[0]==='_')return[x];return S.items.filter(y=>y.status==='booked'&&(y.kind==='leg'||y.type!=='airport')&&bkey(y)===k).sort((a,b)=>(P(a.start)||0)-(P(b.start)||0))}
+const gsum=g=>g.some(priced)?g.reduce((a,y)=>a+(sek(y)||0),0):null;
+const gword=g=>g.every(y=>y.mode==='flight')?'flights':'items';
 const onMap=x=>{if(x.onMap===true||x.onMap===false)return x.onMap;const A=byId(x.from),B=byId(x.to);return!(A&&B&&(A.lng<90||B.lng<90))};
 const sk=x=>{const d=P(x.start);return x.kind==='place'&&!hasT(x.start)?+d+14*36e5:+d};
 const sorted=()=>S.items.filter(x=>x.start).sort((a,b)=>sk(a)-sk(b)||(a.created||0)-(b.created||0));
@@ -444,7 +450,10 @@ function itemRow(x){
  if(x.kind==='leg'){const A=byId(x.from),B=byId(x.to);sub=`${A?.name||'?'} → ${B?.name||'?'}`;if(hasT(x.start))sub=fT(st)+(x.end&&hasT(x.end)?'–'+fT(P(x.end)):'')+' · '+sub}
  else if(x.type==='hotel'&&x.end){const n=nights(x);sub=`${n} night${n===1?'':'s'} · until ${fD(P(x.end))}`}else sub=TYPES.find(t=>t[0]===x.type)?.[1]||'';
  if(x.notes)sub+=' · '+x.notes;
- return`<button class="it ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}</div><div class="s">${esc(sub)}</div></span><span class="p">${priceTxt(x)||'<span class="muted">–</span>'}<br>${chip(x)}</span></button>`}
+ return`<button class="it ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}</div><div class="s">${esc(sub)}</div></span><span class="p">${rowPrice(x)}<br>${chip(x)}</span></button>`}
+function rowPrice(x){const g=groupOf(x);if(g.length<2)return priceTxt(x)||'<span class="muted">–</span>';
+ if(g[0].id!==x.id)return'<span class="muted" style="font-weight:600">Included</span>';
+ const t=gsum(g);return t==null?`<span class="muted">– · ${g.length} ${gword(g)}</span>`:`${kr(t)}<span class="muted" style="font-weight:600;font-size:12px;display:block">for ${g.length} ${gword(g)}</span>`}
 function renderTrip(){
  const el=$('p-trip');if(!S.ready){el.innerHTML='<div class="empty">Loading the trip…</div>';return}
  if(!S.items.length){el.innerHTML='<div class="empty">No places yet. Use <b>Place</b> on the map to add the first one.</div>';return}
@@ -501,9 +510,7 @@ function renderCal(){
 function renderTix(){
  const el=$('p-tix');const bk=S.items.filter(x=>x.status==='booked'&&(x.kind==='leg'||x.type!=='airport'));
  if(!bk.length){el.innerHTML='<h2>Tickets</h2><div class="empty">Booked things show up here with their booking codes.</div>';return}
- const AL={EY:'Etihad',PR:'Philippine Airlines','5J':'Cebu Pacific',CX:'Cathay Pacific',UO:'HK Express',Z2:'AirAsia'};
- const air=x=>x.kind==='leg'&&x.mode==='flight'?(x.name||'').match(/^([A-Z0-9]{2})\s?\d/)?.[1]:null;
- const groups={};for(const x of bk){const k=x.ref||(air(x)?'@'+air(x):'_'+x.id);(groups[k]=groups[k]||[]).push(x)}
+ const groups={};for(const x of bk){const k=bkey(x);(groups[k]=groups[k]||[]).push(x)}
  let h='<h2>Tickets</h2>';
  for(const[k,xs] of Object.entries(groups).sort((a,b)=>(P(a[1][0].start)||0)-(P(b[1][0].start)||0))){xs.sort((a,b)=>(P(a.start)||0)-(P(b.start)||0));const ref=xs[0].ref,al=air(xs[0]),gname=!ref&&al&&xs.length>1?(AL[al]||al)+' flights':'';
   const tot=xs.reduce((s,x)=>s+(sek(x)||0),0),allPaid=xs.every(x=>x.paid);
@@ -541,11 +548,14 @@ function openEditor(x,fresh=false){
  h+=`<label>${leg?'Departs':'From / check-in'}<input id="e-start" type="${dt}" value="${esc(v(draft.start))}"></label><label>${leg?'Arrives':'To / check-out'}<input id="e-end" type="${dt}" value="${esc(v(draft.end))}"></label>`;
  if(leg)h+=`<label class="sw w"><input type="checkbox" id="e-onmap" ${onMap(draft)?'checked':''}>Show this route on the map</label>`;
  if(leg)h+=`<label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="booked">Booked</button></div></label>`;
+ const grp=fresh?[draft]:groupOf(byId(draft.id)||draft);
+ if(grp.length>1){const t=gsum(grp);h+=`<div class="w alert" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:12px"><span>Booked together with ${grp.length-1} other ${grp.length>2?'items':'item'}${t!=null?' · <b>'+kr(t)+'</b> in total':''}. The price is set for the whole booking.</span><button type="button" class="btn" id="e-bp" style="flex:none">Edit price</button></div><label class="w">Booking code<input id="e-ref" value="${esc(draft.ref||'')}" autocomplete="off"></label><label class="w">Notes<textarea id="e-notes">${esc(draft.notes||'')}</textarea></label></div>`}else
  h+=`<label>Price<input id="e-price" type="number" step="any" inputmode="decimal" value="${esc(draft.price??'')}" placeholder="0"></label><label>Currency<select id="e-cur">${opt(CURS.map(c=>[c,c]),draft.cur||'SEK')}</select></label>
  <label class="sw"><input type="checkbox" id="e-paid" ${draft.paid?'checked':''}>Paid</label><label>Paid by<select id="e-payer">${opt([...pp.map(p=>[p,p]),['both','Split 50/50, settled']],draft.payer||pp[0])}</select></label>
  <label>For<select id="e-for">${opt([['both','Both of us'],...pp.map(p=>[p,p+' only'])],draft.forWho||'both')}</select></label><label>Booking code<input id="e-ref" value="${esc(draft.ref||'')}" autocomplete="off"></label>
  <label class="w">Notes<textarea id="e-notes">${esc(draft.notes||'')}</textarea></label></div>`;
  $('dBody').innerHTML=h;
+ const ebp=$('e-bp');if(ebp)ebp.onclick=()=>{const ids=groupOf(byId(draft.id)).map(y=>y.id);closeEditor();openBookingPrice(ids)};
  const setSt=s=>{draft.status=s;$('e-st').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===s))};setSt(draft.status||'plan');
  $('e-st').onclick=e=>{const b=e.target.closest('button');if(b)setSt(b.dataset.v)};
  const sp=$('e-spot');if(sp)sp.onchange=()=>{const s=SPOTS[+sp.value];if(!s)return;$('e-name').value=s[0];$('e-type').value=s[1];draft.lat=s[2];draft.lng=s[3];map.flyTo([s[2],s[3]],11,{duration:.6})};
@@ -569,7 +579,8 @@ function closeEditor(){$('ov').classList.remove('on');draft=null;bkIds=null}
 function saveEditor(){
  if(bkIds)return saveBookingPrice();
  if(!draft)return;const g=i=>$(i)?.value;const leg=draft.kind==='leg';
- const x={...draft,name:g('e-name').trim(),start:g('e-start')||'',end:g('e-end')||'',price:g('e-price')===''?null:+g('e-price'),cur:g('e-cur'),paid:$('e-paid').checked,payer:g('e-payer'),forWho:g('e-for'),ref:g('e-ref').trim(),notes:g('e-notes').trim()};
+ const x={...draft,name:g('e-name').trim(),start:g('e-start')||'',end:g('e-end')||'',ref:g('e-ref').trim(),notes:g('e-notes').trim()};
+ if($('e-price'))Object.assign(x,{price:g('e-price')===''?null:+g('e-price'),cur:g('e-cur'),paid:$('e-paid').checked,payer:g('e-payer'),forWho:g('e-for')});
  if(leg){x.from=g('e-from');x.to=g('e-to');x.mode=g('e-mode');x.onMap=$('e-onmap').checked;if(x.from===x.to){toast('Pick two different places');return}}else{x.type=g('e-type');if(!x.name){toast('Give the place a name');return}}
  if(x.paid&&x.status==='plan')x.status='booked';
  if(x.start&&x.end&&x.end<x.start){toast('End is before start');return}
