@@ -100,6 +100,17 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 .plab{position:absolute;left:34px;top:5px;white-space:nowrap;font-size:13px;font-weight:700;color:var(--ink);text-shadow:0 0 3px var(--land),0 0 3px var(--land),0 0 3px var(--land);pointer-events:none}
 .plab.small{font-weight:600;font-size:12px}
 .z-lo .plab.small,.z-xlo .plab{display:none}
+.isl{background:none;border:0}
+.isl span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-style:italic;font-weight:600;font-size:14px;color:light-dark(#4d6470,#a9c0c8);text-shadow:0 0 3px var(--land),0 0 3px var(--land);pointer-events:none}
+.isl.big span{font-size:16px}
+.app.tiles:not(.mb) .isl span{color:#4d6470;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.app.mb .isl span{color:#a9c0c8;text-shadow:0 0 3px #0d1c24,0 0 3px #0d1c24}
+.cmenu{position:absolute;z-index:600;bottom:72px;left:50%;transform:translateX(-50%);background:var(--bg);border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/.2);padding:6px;display:none;min-width:220px}
+.cmenu.on{display:block}
+.cmenu small{display:block;padding:6px 12px 4px;color:var(--mute);font-size:12px}
+.cmenu button{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;height:44px;padding:0 12px;border-radius:10px;font-weight:600;font-size:15px;text-align:left}
+.cmenu button:hover{background:var(--soft)}
+.cmenu button.on::after{content:"✓";color:var(--fly)}
 .leg{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .leg.flight{stroke:var(--fly);stroke-width:2.6;stroke-dasharray:1 7}
 .leg.ferry,.leg.boat{stroke:var(--sea2);stroke-width:2.6}
@@ -118,11 +129,12 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 <div class="next" id="tNext"></div>
 <div class="sync" id="sync"><i></i><span>Loading…</span></div>
 </div>
+<div class="cmenu" id="cmenu" role="menu"></div>
 <div class="hint" id="hint">Click the map where the place is · Esc to cancel</div>
 <div class="tools">
 <button id="bPlace" title="Add a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><path d="M12 7v5M9.5 9.5h5"/></svg><span class="lbl">Place</span></button>
 <button id="bRoute" title="Add a route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18C8 6 16 6 20 10"/><path d="M15 9l5 1-1 5"/></svg><span class="lbl">Route</span></button>
-<button id="bAsia" title="Zoom to Asia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="lbl">Islands</span></button>
+<button id="bAsia" title="Choose a country" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="lbl" id="bAsiaL">Philippines</span></button>
 <button id="bStyle" title="Change map style"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="lbl" id="bStyleL">White map</span></button>
 <button id="bAll" title="Show the whole trip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="lbl">Whole trip</span></button>
 </div>
@@ -346,7 +358,12 @@ let tileL=null;
 if(!TILES)map.attributionControl.addAttribution('Coastlines: Natural Earth');
 const R=L.svg({padding:.5});
 if(!TILES)fetch('land.json').then(r=>r.json()).then(g=>{L.geoJSON(g,{renderer:R,className:'land',interactive:false}).addTo(map).bringToBack()}).catch(()=>{});
-const legL=L.layerGroup().addTo(map),pinL=L.layerGroup().addTo(map);
+const legL=L.layerGroup().addTo(map),pinL=L.layerGroup().addTo(map),islL=L.layerGroup().addTo(map);
+const ISL={ph:[['Luzon',16.2,121.2,5,11],['Mindoro',12.95,121.05,5,11],['Palawan',9.7,118.55,5,11],['Panay',11.15,122.55,5,11],['Negros',10.05,122.95,5,11],['Cebu',10.45,123.85,5,11],['Bohol',9.85,124.2,5,11],['Leyte',10.9,124.85,5,11],['Samar',11.85,125.05,5,11],['Mindanao',7.8,124.8,5,11],['Masbate',12.2,123.55,6,11],['Busuanga',12.18,119.98,8,14],['Culion',11.85,119.96,8,14],['Coron Island',11.92,120.27,9,14],['Siquijor',9.19,123.56,8,14],['Panglao',9.6,123.83,9,14],['Mactan',10.3,124.0,9,14],['Marinduque',13.4,121.95,7,13],['Catanduanes',13.75,124.25,7,13]],
+ hk:[['Hong Kong Island',22.255,114.19,9,15],['Lantau',22.26,113.94,9,15],['Kowloon',22.32,114.18,10,15],['New Territories',22.43,114.12,9,14],['Lamma',22.205,114.125,10,16],['Cheung Chau',22.207,114.028,11,16],['Peng Chau',22.285,114.04,12,16],['Tsing Yi',22.35,114.105,11,16]]};
+const COUNTRIES=[['ph','Philippines',[[4.6,116.8],[19.5,126.6]]],['hk','Hong Kong',[[22.18,113.84],[22.53,114.4]]]];
+const ISK='trip-islands';const islC=()=>{try{return localStorage.getItem(ISK)||'ph'}catch(e){return'ph'}};
+function drawIsl(){islL.clearLayers();const z=map.getZoom();for(const[n,la,lo,mn,mx] of ISL[islC()]||[]){if(z<mn||z>mx)continue;L.marker([la,lo],{icon:L.divIcon({className:'isl'+(mn<=6?' big':''),html:`<span>${esc(n)}</span>`,iconSize:[0,0]}),interactive:false,keyboard:false,zIndexOffset:-1000}).addTo(islL)}}
 const BOUNDS_ASIA=[[7.5,112.5],[23.5,125.5]];
 
 function drawPins(){
@@ -382,8 +399,8 @@ function drawLegs(){
   const st=P(x.start);hit.bindTooltip(`<b>${esc(lbl(x))}</b><br>${esc(A.name)} → ${esc(B.name)}${st?'<br>'+esc(fD(st))+(hasT(x.start)?' · '+esc(fT(st)):''):''}`,{sticky:true,direction:'top'});
   hit.on('click',()=>{select(x.id,false);openEditor(x)})}
 }
-map.on('zoomend viewreset',()=>{drawLegs();zc()});
-const zc=()=>{const z=map.getZoom(),c=$('map').classList;c.toggle('z-lo',z<7.5);c.toggle('z-xlo',z<5)};
+map.on('zoomend viewreset',()=>{drawLegs();zc();drawIsl()});
+const zc=()=>{const z=map.getZoom(),c=$('map').classList;c.toggle('zi-xs',z<5);c.toggle('zi-s',z<8);c.toggle('zi-hi',z>11.5);c.toggle('z-lo',z<7.5);c.toggle('z-xlo',z<5)};
 function pad(){const c=document.querySelector('.card').getBoundingClientRect(),m=$('map').getBoundingClientRect();return m.width>700?{paddingTopLeft:[c.right-m.left+30,50],paddingBottomRight:[60,90]}:{paddingTopLeft:[30,c.bottom-m.top+30],paddingBottomRight:[40,80]}}
 function fitAll(){const ps=S.items.filter(x=>x.kind==='place'&&x.lat!=null).map(x=>[x.lat,x.lng]);if(ps.length)map.fitBounds(ps,pad())}
 function fitAsia(){const ps=S.items.filter(x=>x.kind==='place'&&x.lat!=null&&x.lng>95&&x.lng<135).map(x=>[x.lat,x.lng]);map.fitBounds(ps.length?ps:BOUNDS_ASIA,{...pad(),maxZoom:9})}
@@ -573,7 +590,12 @@ applyMapStyle();
 function setMode(m){S.mode=m;$('bPlace').classList.toggle('on',m==='place');$('hint').classList.toggle('on',m==='place');map.getContainer().style.cursor=m==='place'?'crosshair':''}
 $('bPlace').onclick=()=>setMode(S.mode==='place'?'idle':'place');
 $('bRoute').onclick=()=>{const ps=S.items.filter(p=>p.kind==='place');if(ps.length<2)return toast('Add two places first');const last=sorted().filter(x=>x.kind==='place').pop()||ps[0];openEditor({id:uid(),kind:'leg',mode:'ferry',from:last.id,to:(ps.find(p=>p.id!==last.id)||ps[1]).id,status:'plan',cur:'PHP',price:null,created:Date.now()},true)};
-$('bAll').onclick=fitAll;$('bAsia').onclick=fitAsia;
+$('bAll').onclick=fitAll;
+function renderCmenu(){const c=islC();$('cmenu').innerHTML='<small>Go to a country and show its island names</small>'+COUNTRIES.map(([k,n])=>`<button role="menuitem" data-c="${k}" class="${c===k?'on':''}">${n}</button>`).join('')+`<button role="menuitem" data-c="none" class="${c==='none'?'on':''}">Hide island names</button>`;$('bAsiaL').textContent=(COUNTRIES.find(x=>x[0]===c)||[0,'Countries'])[1]}
+$('bAsia').onclick=e=>{e.stopPropagation();renderCmenu();$('cmenu').classList.toggle('on')};
+$('cmenu').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c;try{localStorage.setItem(ISK,k)}catch(err){}$('cmenu').classList.remove('on');renderCmenu();const c=COUNTRIES.find(x=>x[0]===k);if(c)map.flyToBounds(c[2],{...pad(),duration:.8});drawIsl()};
+document.addEventListener('click',e=>{if(!e.target.closest('#cmenu,#bAsia'))$('cmenu').classList.remove('on')});
+renderCmenu();
 map.on('click',e=>{if(S.mode!=='place')return;setMode('idle');openEditor({id:uid(),kind:'place',type:'sight',name:'',lat:+e.latlng.lat.toFixed(5),lng:+e.latlng.lng.toFixed(5),status:'plan',cur:'PHP',price:null,created:Date.now()},true)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('ov').classList.contains('on'))closeEditor();else setMode('idle')}if(e.key==='Enter'&&$('ov').classList.contains('on')&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='BUTTON'){e.preventDefault();saveEditor()}});
 function showTab(t){S.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));['trip','money','cal','tix','set'].forEach(k=>$('p-'+k).hidden=k!==t)}
@@ -599,7 +621,7 @@ const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({tab:S.tab}));
 const boot=d=>{if(d?.tab)showTab(d.tab)};
 hot?.ready?hot.ready(boot):boot(hot?.data||{});
-renderTrip();fitAsia();zc();initStore();
+renderTrip();fitAsia();zc();drawIsl();initStore();
 setInterval(renderHead,60000);
 }
 </script>
