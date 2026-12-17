@@ -447,7 +447,7 @@ function groupOf(x){if(x.status!=='booked')return[x];const k=bkey(x);if(k[0]==='
 const gsum=g=>g.some(priced)?g.reduce((a,y)=>a+(sek(y)||0),0):null;
 const gword=g=>g.every(y=>y.mode==='flight')?'flights':'items';
 const onMap=x=>{if(x.onMap===true||x.onMap===false)return x.onMap;const A=byId(x.from),B=byId(x.to);return!(A&&B&&(A.lng<90||B.lng<90))};
-const sk=x=>{const d=P(x.start);return x.kind==='place'&&!hasT(x.start)?+d+14*36e5:+d};
+const sk=x=>{const d=P(x.start);return x.kind==='place'&&!hasT(x.start)?+d+(23*60+59)*6e4:+d};
 const sorted=()=>S.items.filter(x=>x.start).sort((a,b)=>sk(a)-sk(b)||(a.created||0)-(b.created||0));
 function range(){const ds=[];for(const x of S.items){const a=P(x.start),b=P(x.end);if(a)ds.push(a);if(b)ds.push(b)}if(!ds.length)return null;return[new Date(Math.min(...ds)),new Date(Math.max(...ds))]}
 function stayOn(day){const k=DK(day);return S.items.find(x=>x.kind==='place'&&x.type==='hotel'&&x.start&&x.end&&x.start.slice(0,10)<=k&&x.end.slice(0,10)>k)}
