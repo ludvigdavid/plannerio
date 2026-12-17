@@ -54,6 +54,11 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 #map{height:100%;background:var(--sea)}
 .mapwrap{position:relative}
 .side{display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--bg);overflow:hidden}
+.app.nopanel{grid-template-columns:minmax(0,1fr)}.app.nopanel .side{display:none}
+.ptog{position:absolute;z-index:500;right:10px;bottom:96px;width:44px;height:44px;border-radius:12px;border:0;background:var(--bg);color:var(--ink);box-shadow:0 4px 16px rgb(0 0 0/.16);display:grid;place-items:center}
+.ptog:hover{background:var(--soft)}.ptog svg{width:20px;height:20px;transition:transform .2s}
+.app.nopanel .ptog svg{transform:rotate(180deg)}
+@media(max-width:900px){.ptog svg{transform:rotate(90deg)}.app.nopanel .ptog svg{transform:rotate(-90deg)}.app.nopanel .mapwrap{height:100vh;height:100dvh}}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);height:auto}.mapwrap{height:58vh;min-height:380px}.side{border-left:0;border-top:1px solid var(--line);overflow:visible}}
 .leaflet-container{background:var(--sea);font:inherit}
 .app.tiles .leaflet-container{background:#e9eef0}
@@ -129,6 +134,7 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 <div class="next" id="tNext"></div>
 <div class="sync" id="sync"><i></i><span>Loading…</span></div>
 </div>
+<button class="ptog" id="ptog" aria-label="Hide side panel" title="Hide side panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
 <div class="cmenu" id="cmenu" role="menu"></div>
 <div class="hint" id="hint">Click the map where the place is · Esc to cancel</div>
 <div class="tools">
@@ -596,6 +602,10 @@ $('bAsia').onclick=e=>{e.stopPropagation();renderCmenu();$('cmenu').classList.to
 $('cmenu').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c;try{localStorage.setItem(ISK,k)}catch(err){}$('cmenu').classList.remove('on');renderCmenu();const c=COUNTRIES.find(x=>x[0]===k);if(c)map.flyToBounds(c[2],{...pad(),duration:.8});drawIsl()};
 document.addEventListener('click',e=>{if(!e.target.closest('#cmenu,#bAsia'))$('cmenu').classList.remove('on')});
 renderCmenu();
+const PK='trip-panel-hidden';
+function setPanel(h){const app=document.querySelector('.app');app.classList.toggle('nopanel',h);$('ptog').title=$('ptog').ariaLabel=h?'Show side panel':'Hide side panel';try{localStorage.setItem(PK,h?'1':'')}catch(e){}setTimeout(()=>map.invalidateSize(),60)}
+$('ptog').onclick=()=>setPanel(!document.querySelector('.app').classList.contains('nopanel'));
+try{if(localStorage.getItem(PK)==='1')setPanel(true)}catch(e){}
 map.on('click',e=>{if(S.mode!=='place')return;setMode('idle');openEditor({id:uid(),kind:'place',type:'sight',name:'',lat:+e.latlng.lat.toFixed(5),lng:+e.latlng.lng.toFixed(5),status:'plan',cur:'PHP',price:null,created:Date.now()},true)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('ov').classList.contains('on'))closeEditor();else setMode('idle')}if(e.key==='Enter'&&$('ov').classList.contains('on')&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='BUTTON'){e.preventDefault();saveEditor()}});
 function showTab(t){S.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));['trip','money','cal','tix','set'].forEach(k=>$('p-'+k).hidden=k!==t)}
