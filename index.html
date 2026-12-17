@@ -57,6 +57,7 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);height:auto}.mapwrap{height:58vh;min-height:380px}.side{border-left:0;border-top:1px solid var(--line);overflow:visible}}
 .leaflet-container{background:var(--sea);font:inherit}
 .app.tiles .leaflet-container{background:#e9eef0}
+.app.tiles.mw .leaflet-tile-pane{filter:grayscale(1) brightness(1.06) contrast(.92)}
 .app.tiles .plab{color:#13242e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .app.mw{--sea:#eef2f3;--land:#ffffff;--coast:#8f9ca3}
 .app.mw .plab{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;color:#13242e}
@@ -543,7 +544,7 @@ let tt;function toast(t,u=false){$('toastT').textContent=t;$('toastU').style.dis
 const MSK='trip-map-style';
 function mapStyle(){try{return localStorage.getItem(MSK)||'sea'}catch(e){return'sea'}}
 function setMapStyle(v){try{localStorage.setItem(MSK,v)}catch(e){}applyMapStyle();renderSet()}
-function applyMapStyle(){const w=mapStyle()==='white';if(TILES){if(tileL)map.removeLayer(tileL);tileL=L.tileLayer(`https://{s}.basemaps.cartocdn.com/${w?'light_all':'rastertiles/voyager'}/{z}/{x}/{y}{r}.png`,{subdomains:'abcd',maxZoom:19,detectRetina:true,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);tileL.bringToBack()}document.querySelector('.app').classList.toggle('mw',w);$('bStyleL').textContent=w?'Blue map':'White map';$('bStyle').title=w?'Switch to blue sea map':'Switch to white map'}
+function applyMapStyle(){const w=mapStyle()==='white';if(TILES&&!tileL){tileL=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);tileL.bringToBack()}document.querySelector('.app').classList.toggle('mw',w);$('bStyleL').textContent=w?'Blue map':'White map';$('bStyle').title=w?'Switch to blue sea map':'Switch to white map'}
 $('bStyle').onclick=()=>setMapStyle(mapStyle()==='white'?'sea':'white');
 if(TILES)document.querySelector('.app').classList.add('tiles');
 applyMapStyle();
