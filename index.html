@@ -168,6 +168,12 @@ h3{font-size:15px;margin:22px 0 8px;font-weight:800}
 .it.todo{border-style:dashed;border-width:1.5px;background:transparent}
 .it.todo .ic{background:transparent!important;color:var(--c);box-shadow:inset 0 0 0 2px var(--c)}
 .it.todo .t{font-weight:600}
+.ttag{display:inline-block;vertical-align:2px;margin-left:8px;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.ttag.ret{background:color-mix(in srgb,var(--fly) 16%,transparent);color:var(--fly)}
+.ttag.one{background:var(--soft);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}
+.ttag.multi{background:color-mix(in srgb,var(--sea2) 16%,transparent);color:var(--sea2)}
+.segh{padding:10px 16px 0;font-size:12px;font-weight:800;color:var(--mute);border-top:1px solid var(--line)}
+.segh:first-of-type{border-top:0}
 .it .need{font-size:12px;font-weight:700;color:var(--warn);line-height:1.3;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .it .ok{font-size:12px;font-weight:700;color:var(--ok);line-height:1.3;margin-top:2px}
 .it.sel{border-color:var(--fly);box-shadow:0 0 0 1px var(--fly)}
@@ -450,6 +456,12 @@ const AL={EY:'Etihad',PR:'Philippine Airlines','5J':'Cebu Pacific',CX:'Cathay Pa
 const air=x=>x.kind==='leg'&&x.mode==='flight'?(x.name||'').match(/^([A-Z0-9]{2})\s?\d/)?.[1]:null;
 const bkey=x=>x.ref||(air(x)?'@'+air(x):'_'+x.id);
 function groupOf(x){if(x.status!=='booked')return[x];const k=bkey(x);if(k[0]==='_')return[x];return S.items.filter(y=>y.status==='booked'&&(y.kind==='leg'||y.type!=='airport')&&bkey(y)===k).sort((a,b)=>(P(a.start)||0)-(P(b.start)||0))}
+function journey(g){const f=g.filter(y=>y.kind==='leg'&&y.mode==='flight');if(!f.length)return null;if(f.length<2)return{type:'oneway',out:f,back:[]};
+ let cut=-1;for(let i=0;i<f.length-1;i++){const a=P(f[i].end||f[i].start),b=P(f[i+1].start);if(a&&b&&(b-a)>24*36e5){cut=i;break}}
+ if(cut>=0&&f[0].from===f[f.length-1].to)return{type:'return',out:f.slice(0,cut+1),back:f.slice(cut+1)};
+ return{type:cut>=0?'multi':'oneway',out:f,back:[]}}
+function flightTag(x){if(x.kind!=='leg'||x.mode!=='flight')return'';const j=journey(groupOf(x));if(!j)return'';
+ if(j.type==='return')return j.out.includes(x)?['Return · out','ret']:['Return · home','ret'];if(j.type==='multi')return['Multi-city','multi'];return['One-way','one']}
 const gsum=g=>g.some(priced)?g.reduce((a,y)=>a+(sek(y)||0),0):null;
 const gword=g=>g.every(y=>y.mode==='flight')?'flights':'items';
 const onMap=x=>{if(x.onMap===true||x.onMap===false)return x.onMap;const A=byId(x.from),B=byId(x.to);return!(A&&B&&(A.lng<90||B.lng<90))};
@@ -485,7 +497,7 @@ function itemRow(x){
  if(x.options?.length&&!x.chosen)sub=`${x.options.length} option${x.options.length>1?'s':''} to compare · `+sub;
  if(x.notes)sub+=' · '+x.notes;
  const need=needs(x),done=!need.length;
- return`<button class="it ${done?'done':'todo'} ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)};--c:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}</div><div class="s">${esc(sub)}</div>${done?'<div class="ok">✓ All set</div>':`<div class="need">Needs ${esc(need.join(' · '))}</div>`}</span><span class="p">${rowPrice(x)}<br>${chip(x)}</span></button>`}
+ return`<button class="it ${done?'done':'todo'} ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)};--c:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}${(t=>t?`<span class="ttag ${t[1]}">${t[0]}</span>`:'')(flightTag(x))}</div><div class="s">${esc(sub)}</div>${done?'<div class="ok">✓ All set</div>':`<div class="need">Needs ${esc(need.join(' · '))}</div>`}</span><span class="p">${rowPrice(x)}<br>${chip(x)}</span></button>`}
 function needs(x){const n=[],g=groupOf(x),hasPrice=g.length>1?g.some(priced):priced(x);
  if(x.status!=='booked')n.push(x.options?.length&&!x.chosen?'a choice':'booking');
  if(!hasPrice)n.push('price');
@@ -494,7 +506,7 @@ function needs(x){const n=[],g=groupOf(x),hasPrice=g.length>1?g.some(priced):pri
  return n}
 function rowPrice(x){const g=groupOf(x);if(g.length<2){if(!priced(x)&&x.options?.length&&!x.chosen){const m=Math.min(...x.options.map(o=>optTot(x,o)).filter(v=>v!=null));return isFinite(m)?`<span class="muted" style="font-size:12px;font-weight:600">from</span> ${kr(m)}`:'<span class="muted">–</span>'}return priceTxt(x)||'<span class="muted">–</span>'}
  if(g[0].id!==x.id)return'<span class="muted" style="font-weight:600">Included</span>';
- const t=gsum(g);return t==null?`<span class="muted">– · ${g.length} ${gword(g)}</span>`:`${kr(t)}<span class="muted" style="font-weight:600;font-size:12px;display:block">for ${g.length} ${gword(g)}</span>`}
+ const t=gsum(g);return t==null?`<span class="muted">– · ${g.length} ${gword(g)}</span>`:`${kr(t)}<span class="muted" style="font-weight:600;font-size:12px;display:block">${journey(g)?.type==='return'?'return, ':'for '}${g.length} ${gword(g)}</span>`}
 function renderTrip(){
  const el=$('p-trip');if(!S.ready){el.innerHTML='<div class="empty">Loading the trip…</div>';return}
  if(!S.items.length){el.innerHTML='<div class="empty">No places yet. Use <b>Place</b> on the map to add the first one.</div>';return}
@@ -584,12 +596,14 @@ function renderTix(){
  let h='<h2>Tickets</h2>';
  for(const[k,xs] of Object.entries(groups).sort((a,b)=>(P(a[1][0].start)||0)-(P(b[1][0].start)||0))){xs.sort((a,b)=>(P(a.start)||0)-(P(b.start)||0));const ref=xs[0].ref,al=air(xs[0]),gname=!ref&&al&&xs.length>1?(AL[al]||al)+' flights':'';
   const tot=xs.reduce((s,x)=>s+(sek(x)||0),0),allPaid=xs.every(x=>x.paid);
-  h+=`<div class="tk"><div class="top"><div><small>${ref?'Booking code':'Booking'}</small><div class="ref">${esc(ref||gname||lbl(xs[0]))}</div></div>${ref?`<button class="btn" data-copy="${esc(ref)}">Copy</button>`:''}</div>`;
-  for(const x of xs){const a=P(x.start),b=P(x.end);
+  const jj=journey(xs),jt=jj?.type==='return'?'Return booking':jj?.type==='multi'?'Multi-city booking':jj?'One-way':'';
+  h+=`<div class="tk"><div class="top"><div><small>${ref?'Booking code':'Booking'}${jt?' · '+jt:''}</small><div class="ref">${esc(ref||gname||lbl(xs[0]))}</div></div>${ref?`<button class="btn" data-copy="${esc(ref)}">Copy</button>`:''}</div>`;
+  const heads=jj?.type==='return'?new Map([[jj.out[0].id,'Outbound · '+fD(P(jj.out[0].start))],[jj.back[0].id,'Return · '+fD(P(jj.back[0].start))]]):new Map();
+  for(const x of xs){const a=P(x.start),b=P(x.end);if(heads.has(x.id))h+=`<div class="segh">${esc(heads.get(x.id))}</div>`;
    if(x.kind==='leg'){const A=byId(x.from),B=byId(x.to);const code=n=>esc((n?.name||'').match(/\(([A-Z]{3})\)/)?.[1]||(n?.name||'?').slice(0,3).toUpperCase());
     h+=`<a href="#" class="seg" data-sel="${esc(x.id)}" style="color:inherit;text-decoration:none"><div><b>${code(A)}</b>${a&&hasT(x.start)?esc(fT(a)):''}</div><div class="mid">${esc(x.name||'')}<br>${a?esc(fD(a)):''}</div><div><b>${code(B)}</b>${b&&hasT(x.end)?esc(fT(b)):''}</div></a>`}
    else h+=`<a href="#" class="seg" data-sel="${esc(x.id)}" style="color:inherit;text-decoration:none;grid-template-columns:1fr;text-align:left"><div><b style="font-size:18px">${esc(x.name)}</b><span class="muted">${a?esc(fD(a)):''}${b?' – '+esc(fD(b)):''}</span></div></a>`}
-  const gk=xs.map(x=>x.id).join(',');h+=`<div class="foot"><span>${xs.length} item${xs.length>1?'s':''}${tot?' · <b>'+kr(tot)+'</b>':''} ${allPaid?'<span class="chip paid">Paid</span>':'<span class="chip due">Not paid</span>'}</span><button class="btn" data-bprice="${esc(gk)}">${tot?'Edit price':'Add price'}</button></div></div>`}
+  const gk=xs.map(x=>x.id).join(',');h+=`<div class="foot"><span>${jj?.type==='return'?'Return, ':''}${xs.length} item${xs.length>1?'s':''}${tot?' · <b>'+kr(tot)+'</b>':''} ${allPaid?'<span class="chip paid">Paid</span>':'<span class="chip due">Not paid</span>'}</span><button class="btn" data-bprice="${esc(gk)}">${tot?'Edit price':'Add price'}</button></div></div>`}
  el.innerHTML=h;
 }
 
