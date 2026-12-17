@@ -228,12 +228,19 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 .cell.today{box-shadow:inset 0 0 0 2px var(--fly)}
 .cell:hover{filter:brightness(.97)}
 .tstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
-.tstats div{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.tstats button{border:0;text-align:left;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.tstats button:hover{filter:brightness(.97)}
 .tstats b{display:block;font-size:22px;line-height:1.1;color:var(--ink)}
-.trow{display:grid;grid-template-columns:120px minmax(0,1fr) 84px;gap:10px;align-items:center;font-size:14px;padding:5px 0}
+.trow{width:100%;border:0;background:none;text-align:left;border-radius:8px;display:grid;grid-template-columns:120px minmax(0,1fr) 84px;gap:10px;align-items:center;font-size:14px;padding:5px 0}
 .trow .v{text-align:right;font-weight:700;white-space:nowrap}
+.trow:hover{background:var(--soft)}
+.chev{display:inline-block;width:14px;color:var(--mute);font-size:11px}
+.tdet{margin:2px 0 8px 14px;border-left:2px solid var(--line);padding-left:10px}
+.tit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;width:100%;border:0;background:none;text-align:left;padding:6px 6px;border-radius:8px;font-size:13px}
+.tit:hover,.lay:hover{background:var(--soft)}
+.tit>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trow .k{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lay{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.lay{width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .lay b{white-space:nowrap}
 .tk{border-radius:16px;overflow:hidden;border:1px solid var(--line);margin-bottom:14px}
 .tk .top{background:var(--ink);color:var(--bg);padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
@@ -548,6 +555,7 @@ function renderMoney(){
 }
 
 /* ---------- time ---------- */
+const TOPEN=new Set();
 const AREAS=[['Hong Kong','Hong Kong',22.1,22.6,113.8,114.5],['Panglao','Philippines',9.5,9.65,123.7,123.9],['Bohol','Philippines',9.5,10.25,123.7,124.65],['Mactan','Philippines',10.2,10.36,123.93,124.06],['Cebu','Philippines',9.4,11.3,123.25,124.1],['Busuanga & Coron','Philippines',11.7,12.4,119.8,120.4],['Palawan','Philippines',8.3,11.6,117,119.9],['Negros','Philippines',9,11,122.3,123.25],['Panay','Philippines',10.4,11.9,121.8,123.2],['Siquijor','Philippines',9.1,9.3,123.45,123.7],['Luzon','Philippines',12.5,18.7,119.7,124.3],['Mindoro','Philippines',12.1,13.6,120.3,121.6],['Mindanao','Philippines',5.5,9.9,121.8,126.7]];
 const areaOf=x=>{if(x.area)return[x.area,x.country||''];for(const[a,c,la1,la2,lo1,lo2] of AREAS)if(x.lat>=la1&&x.lat<=la2&&x.lng>=lo1&&x.lng<=lo2)return[a,c];return[x.name.split(',')[0],'']};
 const tzOf=x=>x.tz!=null?+x.tz:x.lng>95&&x.lng<135?8:x.lng>45&&x.lng<62?4:x.lng>-10&&x.lng<30&&x.lat>35?1:Math.round(x.lng/15);
@@ -559,22 +567,23 @@ const hm=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?`${h}h${r?
 const dh=m=>m>=1440*2?`${(m/1440).toFixed(1).replace('.0','')} days`:hm(m);
 function renderTime(){
  const legs=S.items.filter(x=>x.kind==='leg'&&x.start).sort((a,b)=>P(a.start)-P(b.start));const r=range();if(!r)return'';
- const byMode={},cnt={};let transit=0,missing=0;
- for(const x of legs){const m=legMins(x);if(m==null){missing++;continue}transit+=m;byMode[x.mode]=(byMode[x.mode]||0)+m;cnt[x.mode]=(cnt[x.mode]||0)+1}
- const lays=[];for(let i=0;i<legs.length-1;i++){const a=legs[i],b=legs[i+1];if(a.to!==b.from||!hasT(a.end)||!hasT(b.start))continue;const m=(P(b.start)-P(a.end))/6e4;if(m>0&&m<24*60)lays.push([byId(a.to),m,a,b])}
+ const byMode={},cnt={},modeItems={};let transit=0,missing=0;
+ for(const x of legs){const m=legMins(x);if(m==null){missing++;continue}transit+=m;byMode[x.mode]=(byMode[x.mode]||0)+m;(modeItems[x.mode]=modeItems[x.mode]||[]).push([x,m]);cnt[x.mode]=(cnt[x.mode]||0)+1}
+ const stays0=S.items.filter(x=>x.kind==='place'&&x.type==='hotel'&&x.start&&x.end);
+ const lays=[];for(let i=0;i<legs.length-1;i++){const a=legs[i],b=legs[i+1];if(a.to!==b.from||!hasT(a.end)||!hasT(b.start))continue;const m=(P(b.start)-P(a.end))/6e4;const slept=stays0.some(h=>h.start.slice(0,10)<b.start.slice(0,10)&&h.end.slice(0,10)>a.end.slice(0,10)||(h.start.slice(0,10)>=a.end.slice(0,10)&&h.start.slice(0,10)<b.start.slice(0,10)));if(m>0&&m<24*60&&!slept)lays.push([byId(a.to),m,a,b])}
  const layT=lays.reduce((s,l)=>s+l[1],0);
  const stays=S.items.filter(x=>x.kind==='place'&&x.type==='hotel'&&x.start&&x.end);
- const sum=(f)=>{const o={};for(const x of stays){const k=f(x);if(k)o[k]=(o[k]||0)+nights(x)}return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+ const sum=(f)=>{const o={},it={};for(const x of stays){const k=f(x);if(k){o[k]=(o[k]||0)+nights(x);(it[k]=it[k]||[]).push([x,nights(x)])}}return Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,it[k]])};
  const city=sum(x=>x.name.split(',')[0].trim()),isl=sum(x=>areaOf(x)[0]),ctry=sum(x=>areaOf(x)[1]||null);
  const MN={flight:'Flights',ferry:'Ferries',boat:'Boats',car:'Car / transfer',bus:'Bus'};
- const bars=(rows,unit,c)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return rows.map(([k,v,sub])=>`<div class="trow"><span class="k" title="${esc(k)}">${esc(k)}</span><span class="bar"><i style="width:${v/mx*100}%;--c:${c}"></i></span><span class="v">${unit(v)}${sub?`<span class="muted" style="font-weight:600">, ${sub}</span>`:''}</span></div>`).join('')};
+ const bars=(rows,unit,c,sec,iu)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return rows.map(([k,v,its])=>{const key=sec+':'+k,op=TOPEN.has(key);return`<button type="button" class="trow" data-exp="${esc(key)}" aria-expanded="${op}"><span class="k" title="${esc(k)}"><span class="chev">${op?'▾':'▸'}</span>${esc(k)}</span><span class="bar"><i style="width:${v/mx*100}%;--c:${c}"></i></span><span class="v">${unit(v)}</span></button>${op&&its?`<div class="tdet">${its.map(([x,val])=>`<button type="button" class="tit" data-pick="${esc(x.id)}"><span>${esc(lbl(x))}<span class="muted">, ${esc(x.kind==='leg'?(byId(x.from)?.name||'?')+' → '+(byId(x.to)?.name||'?')+', '+fD(P(x.start)):fD(P(x.start))+' to '+fD(P(x.end)))}</span></span><b>${iu(val)}</b></button>`).join('')}</div>`:''}`}).join('')};
  const nn=n=>`${n} night${n===1?'':'s'}`;
- let h=`<h2 style="margin-top:28px">Where the time goes</h2><div class="tstats"><div>Trip<b>${dh((r[1]-r[0])/6e4)}</b></div><div>Travelling<b>${hm(transit)}</b></div><div>Layovers<b>${hm(layT)}</b></div></div>`;
- h+='<h3>Travel time by type</h3>'+(Object.keys(byMode).length?bars(Object.entries(byMode).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[MN[k]||k,v]),hm,'var(--fly)'):'<p class="muted" style="margin:0">Add departure and arrival times to routes to see this.</p>');
+ let h=`<h2 style="margin-top:28px">Where the time goes</h2><div class="tstats"><button type="button" data-jump="cal">Trip<b>${dh((r[1]-r[0])/6e4)}</b></button><button type="button" data-jump="t-mode">Travelling<b>${hm(transit)}</b></button><button type="button" data-jump="t-lay">Layovers<b>${hm(layT)}</b></button></div>`;
+ h+='<h3 id="t-mode">Travel time by type</h3>'+(Object.keys(byMode).length?bars(Object.entries(byMode).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[MN[k]||k,v,modeItems[k]]),hm,'var(--fly)','mode',hm):'<p class="muted" style="margin:0">Add departure and arrival times to routes to see this.</p>');
  if(missing)h+=`<p class="muted" style="font-size:13px;margin:6px 0 0">${missing} route${missing>1?'s have':' has'} no arrival time yet, so ${missing>1?'they are':'it is'} not counted.</p>`;
- h+='<h3>Layovers between flights</h3>'+(lays.length?lays.map(([p,m,a,b])=>`<div class="lay"><span>${esc(p?.name||'?')}<span class="muted">, ${esc(fD(P(a.end)))}, ${esc(a.name||'')} → ${esc(b.name||'')}</span></span><b>${hm(m)}</b></div>`).join(''):'<p class="muted" style="margin:0">No connections yet.</p>');
- h+='<h3>Nights per country</h3>'+bars(ctry,nn,'var(--sea2)')+'<h3>Nights per island or area</h3>'+bars(isl,nn,'var(--road)')+'<h3>Nights per place</h3>'+bars(city,nn,'#4338ca');
- h+=`<p class="muted" style="font-size:13px;margin:10px 0 0">Flight times are worked out across time zones. Islands are guessed from where each stay is on the map; set "Island or area" on a stay to change it.</p>`;
+ h+='<h3 id="t-lay">Layovers between flights</h3>'+(lays.length?lays.map(([p,m,a,b])=>`<button type="button" class="lay" data-pick="${esc(a.id)}"><span>${esc(p?.name||'?')}<span class="muted">, ${esc(fD(P(a.end)))}, ${esc(a.name||'')} → ${esc(b.name||'')}</span></span><b>${hm(m)}</b></button>`).join(''):'<p class="muted" style="margin:0">No connections yet.</p>');
+ h+='<h3>Nights per country</h3>'+bars(ctry,nn,'var(--sea2)','ctry',nn)+'<h3>Nights per island or area</h3>'+bars(isl,nn,'var(--road)','isl',nn)+'<h3>Nights per place</h3>'+bars(city,nn,'#4338ca','city',nn);
+ h+=`<p class="muted" style="font-size:13px;margin:10px 0 0">Click a row to see what it is made of. Flight times are worked out across time zones. Islands are guessed from where each stay is on the map; set "Island or area" on a stay to change it.</p>`;
  return h}
 
 /* ---------- calendar tab ---------- */
@@ -758,6 +767,9 @@ document.querySelector('.side').addEventListener('click',e=>{
  const bp=e.target.closest('[data-bprice]');if(bp){openBookingPrice(bp.dataset.bprice.split(','));return}
  const pay=e.target.closest('[data-pay]');if(pay){const x=byId(pay.dataset.pay);putItem({...x,paid:true});toast('Marked as paid');return}
  const cp=e.target.closest('[data-copy]');if(cp){navigator.clipboard?.writeText(cp.dataset.copy).then(()=>toast('Copied '+cp.dataset.copy),()=>toast('Copy not allowed here'));return}
+ const ex=e.target.closest('[data-exp]');if(ex){const k=ex.dataset.exp;TOPEN.has(k)?TOPEN.delete(k):TOPEN.add(k);renderCal();return}
+ const pk=e.target.closest('[data-pick]');if(pk){select(pk.dataset.pick);if(innerWidth<=900)scrollTo({top:0,behavior:'smooth'});return}
+ const jp=e.target.closest('[data-jump]');if(jp){const t=jp.dataset.jump==='cal'?document.querySelector('#p-cal .cal'):$(jp.dataset.jump);t?.scrollIntoView({behavior:'smooth',block:'start'});return}
  const dy=e.target.closest('[data-day]');if(dy){const d=P(dy.dataset.day),st=stayOn(d);const leg=S.items.find(x=>x.kind==='leg'&&x.start?.slice(0,10)===dy.dataset.day);const t=st||leg;if(t){select(t.id);if(innerWidth<=900)scrollTo({top:0,behavior:'smooth'})}else toast('Nothing planned that day');return}
  const gt=e.target.closest('[data-goto]');if(gt){e.preventDefault();showTab(gt.dataset.goto);return}
  const ms=e.target.closest('[data-ms]');if(ms){setMapStyle(ms.dataset.ms);return}
