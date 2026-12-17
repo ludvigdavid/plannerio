@@ -277,10 +277,10 @@ const SEED={settings:{rates:{SEK:1,HKD:1.3,PHP:0.17,EUR:11,USD:10.2},people:['Lu
 {id:'got',kind:'place',type:'airport',name:'Göteborg Landvetter (GOT)',lat:57.6628,lng:12.2798,status:'booked'},
 {id:'auh',kind:'place',type:'airport',name:'Abu Dhabi (AUH)',lat:24.4330,lng:54.6511,status:'booked'},
 {id:'hkg',kind:'place',type:'airport',name:'Hong Kong Intl (HKG)',lat:22.3080,lng:113.9185,status:'booked'},
-{id:'f1',kind:'leg',mode:'flight',name:'EY 176',from:'got',to:'auh',start:'2027-01-30T09:10',end:'2027-01-30T18:55',status:'booked',paid:true,price:null,cur:'SEK',payer:'Ludvig',ref:'',notes:'Etihad · Airbus A321LR · Economy · Terminal A in AUH'},
-{id:'f2',kind:'leg',mode:'flight',name:'EY 870',from:'auh',to:'hkg',start:'2027-01-30T21:10',end:'2027-01-31T08:40',status:'booked',paid:true,price:null,cur:'SEK',payer:'Ludvig',ref:'',notes:'Etihad · Boeing 787-9 · arrives HKG Terminal 1'},
-{id:'f3',kind:'leg',mode:'flight',name:'EY 871',from:'hkg',to:'auh',start:'2027-02-20T19:45',end:'2027-02-21T00:30',status:'booked',paid:true,price:null,cur:'SEK',payer:'Ludvig',ref:'',notes:'Etihad · Boeing 787-9 · departs HKG Terminal 1'},
-{id:'f4',kind:'leg',mode:'flight',name:'EY 175',from:'auh',to:'got',start:'2027-02-21T02:50',end:'2027-02-21T07:25',status:'booked',paid:true,price:null,cur:'SEK',payer:'Ludvig',ref:'',notes:'Etihad · Airbus A321LR'},
+{id:'f1',kind:'leg',mode:'flight',name:'EY 176',from:'got',to:'auh',start:'2027-01-30T09:10',end:'2027-01-30T18:55',status:'booked',paid:true,price:null,cur:'SEK',payer:'both',ref:'',notes:'Etihad · Airbus A321LR · Economy · Terminal A in AUH'},
+{id:'f2',kind:'leg',mode:'flight',name:'EY 870',from:'auh',to:'hkg',start:'2027-01-30T21:10',end:'2027-01-31T08:40',status:'booked',paid:true,price:null,cur:'SEK',payer:'both',ref:'',notes:'Etihad · Boeing 787-9 · arrives HKG Terminal 1'},
+{id:'f3',kind:'leg',mode:'flight',name:'EY 871',from:'hkg',to:'auh',start:'2027-02-20T19:45',end:'2027-02-21T00:30',status:'booked',paid:true,price:null,cur:'SEK',payer:'both',ref:'',notes:'Etihad · Boeing 787-9 · departs HKG Terminal 1'},
+{id:'f4',kind:'leg',mode:'flight',name:'EY 175',from:'auh',to:'got',start:'2027-02-21T02:50',end:'2027-02-21T07:25',status:'booked',paid:true,price:null,cur:'SEK',payer:'both',ref:'',notes:'Etihad · Airbus A321LR'},
 {id:'hk1',kind:'place',type:'hotel',name:'Hong Kong',lat:22.2988,lng:114.1722,start:'2027-01-31',end:'2027-02-03',status:'plan',cur:'HKD',price:null,notes:'Hotel not booked yet'},
 {id:'ceb',kind:'place',type:'airport',name:'Cebu Mactan (CEB)',lat:10.3075,lng:123.9794,status:'plan'},
 {id:'moal',kind:'place',type:'hotel',name:'Moalboal',lat:9.9406,lng:123.3942,start:'2027-02-03',end:'2027-02-06',status:'plan',cur:'PHP',price:null},
@@ -445,7 +445,7 @@ function renderMoney(){
  for(const x of all){const v=sek(x);if(v==null)continue;if(x.status==='plan')plan+=v;else if(x.paid)paid+=v;else due+=v;cats[cat(x)]=(cats[cat(x)]||0)+v}
  const tot=paid+due+plan||1,missing=all.filter(x=>!priced(x)&&(x.status==='booked'||x.type==='hotel'||x.kind==='leg'));
  const [p1,p2]=people();const bal={[p1]:0,[p2]:0},spent={[p1]:0,[p2]:0};
- for(const x of all){const v=sek(x);if(v==null||x.status==='plan'||!x.paid)continue;const pay=x.payer||p1;const fw=x.forWho||'both';spent[pay]=(spent[pay]||0)+v;bal[pay]=(bal[pay]||0)+v;if(fw==='both'){bal[p1]-=v/2;bal[p2]-=v/2}else bal[fw]=(bal[fw]||0)-v}
+ for(const x of all){const v=sek(x);if(v==null||x.status==='plan'||!x.paid)continue;const pay=x.payer||p1;const fw=x.forWho||'both';if(pay==='both'){spent[p1]+=v/2;spent[p2]+=v/2;continue}spent[pay]=(spent[pay]||0)+v;bal[pay]=(bal[pay]||0)+v;if(fw==='both'){bal[p1]-=v/2;bal[p2]-=v/2}else bal[fw]=(bal[fw]||0)-v}
  const owes=bal[p1]>0.5?`${esc(p2)} owes ${esc(p1)} ${kr(bal[p1])}`:bal[p2]>0.5?`${esc(p1)} owes ${esc(p2)} ${kr(bal[p2])}`:'You are even';
  const dueL=all.filter(x=>x.status==='booked'&&!x.paid);
  let h=`<h2>Money</h2><div class="big"><b>${kr(paid+due+plan)}</b><span class="muted">whole trip so far</span></div>
@@ -454,7 +454,7 @@ function renderMoney(){
  if(missing.length)h+=`<div class="alert" style="margin-top:14px"><b>${missing.length} item${missing.length>1?'s':''} without a price</b>, so the total is too low. ${missing.slice(0,4).map(x=>`<a href="#" data-edit="${esc(x.id)}">${esc(lbl(x))}</a>`).join(', ')}${missing.length>4?' and more':''}</div>`;
  const cs=Object.entries(cats).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...cs.map(c=>c[1]));
  if(cs.length)h+='<h3>By category</h3>'+cs.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><span class="bar"><i style="width:${v/mx*100}%;--c:${CATC[k]}"></i></span><span class="v">${kr(v)}</span></div>`).join('');
- h+=`<h3>Who paid what</h3><div class="people">${people().map(p=>`<div class="pp"><span class="muted">${esc(p)} has paid</span><b>${kr(spent[p]||0)}</b></div>`).join('')}</div><div class="settle">${owes}</div><p class="muted" style="font-size:13px;margin:4px 0 0">Paid bookings split 50/50 unless a booking is marked as for one person.</p>`;
+ h+=`<h3>Who paid what</h3><div class="people">${people().map(p=>`<div class="pp"><span class="muted">${esc(p)} has paid</span><b>${kr(spent[p]||0)}</b></div>`).join('')}</div><div class="settle">${owes}</div><p class="muted" style="font-size:13px;margin:4px 0 0">Paid bookings are split 50/50 unless marked as for one person. Bookings marked “Split 50/50, settled” count half each and leave nothing owed.</p>`;
  h+='<h3>Still to pay</h3>'+(dueL.length?dueL.map(x=>`<div class="due-row"><a href="#" data-edit="${esc(x.id)}">${esc(lbl(x))}</a><span>${priceTxt(x)||'no price'}</span><button class="btn" data-pay="${esc(x.id)}">Mark paid</button></div>`).join(''):'<p class="muted" style="margin:0">Nothing booked is unpaid.</p>');
  h+=`<p class="muted" style="font-size:13px;margin:18px 0 0">Converted to SEK with the rates in <a href="#" data-goto="set">Settings</a>.</p>`;
  el.innerHTML=h;
@@ -519,7 +519,7 @@ function openEditor(x,fresh=false){
  if(leg)h+=`<label class="sw w"><input type="checkbox" id="e-onmap" ${onMap(draft)?'checked':''}>Show this route on the map</label>`;
  if(leg)h+=`<label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="booked">Booked</button></div></label>`;
  h+=`<label>Price<input id="e-price" type="number" step="any" inputmode="decimal" value="${esc(draft.price??'')}" placeholder="0"></label><label>Currency<select id="e-cur">${opt(CURS.map(c=>[c,c]),draft.cur||'SEK')}</select></label>
- <label class="sw"><input type="checkbox" id="e-paid" ${draft.paid?'checked':''}>Paid</label><label>Paid by<select id="e-payer">${opt(pp.map(p=>[p,p]),draft.payer||pp[0])}</select></label>
+ <label class="sw"><input type="checkbox" id="e-paid" ${draft.paid?'checked':''}>Paid</label><label>Paid by<select id="e-payer">${opt([...pp.map(p=>[p,p]),['both','Split 50/50, settled']],draft.payer||pp[0])}</select></label>
  <label>For<select id="e-for">${opt([['both','Both of us'],...pp.map(p=>[p,p+' only'])],draft.forWho||'both')}</select></label><label>Booking code<input id="e-ref" value="${esc(draft.ref||'')}" autocomplete="off"></label>
  <label class="w">Notes<textarea id="e-notes">${esc(draft.notes||'')}</textarea></label></div>`;
  $('dBody').innerHTML=h;
@@ -534,7 +534,7 @@ function openBookingPrice(ids){
  const xs=ids.map(byId).filter(Boolean);if(!xs.length)return;bkIds=ids;draft=null;
  const tot=xs.reduce((a,x)=>a+(+x.price||0),0),f=xs[0],pp=people();
  $('dTitle').textContent='Price for '+(f.ref?'booking '+f.ref:xs.length>1?'these '+xs.length+' items':lbl(f));
- $('dBody').innerHTML=`<p class="muted" style="margin:0 0 12px;font-size:14px">The total for all ${xs.length} item${xs.length>1?'s':''} in this booking, for both of you.</p><div class="fg"><label>Total price<input id="b-price" type="number" step="any" inputmode="decimal" value="${tot||''}" placeholder="0"></label><label>Currency<select id="b-cur">${opt(CURS.map(c=>[c,c]),f.cur||'SEK')}</select></label><label class="sw"><input type="checkbox" id="b-paid" ${xs.every(x=>x.paid)?'checked':''}>Paid</label><label>Paid by<select id="b-payer">${opt(pp.map(p=>[p,p]),f.payer||pp[0])}</select></label><label class="w">For<select id="b-for">${opt([['both','Both of us'],...pp.map(p=>[p,p+' only'])],f.forWho||'both')}</select></label></div>`;
+ $('dBody').innerHTML=`<p class="muted" style="margin:0 0 12px;font-size:14px">The total for all ${xs.length} item${xs.length>1?'s':''} in this booking, for both of you.</p><div class="fg"><label>Total price<input id="b-price" type="number" step="any" inputmode="decimal" value="${tot||''}" placeholder="0"></label><label>Currency<select id="b-cur">${opt(CURS.map(c=>[c,c]),f.cur||'SEK')}</select></label><label class="sw"><input type="checkbox" id="b-paid" ${xs.every(x=>x.paid)?'checked':''}>Paid</label><label>Paid by<select id="b-payer">${opt([...pp.map(p=>[p,p]),['both','Split 50/50, settled']],f.payer||'both')}</select></label><label class="w">For<select id="b-for">${opt([['both','Both of us'],...pp.map(p=>[p,p+' only'])],f.forWho||'both')}</select></label></div>`;
  $('dDel').style.visibility='hidden';$('ov').classList.add('on');setTimeout(()=>$('b-price').focus(),30);
 }
 function saveBookingPrice(){
