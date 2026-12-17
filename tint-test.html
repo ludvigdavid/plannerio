@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>tint test</title>
+<style>body{margin:0;background:#0d1c24;font:14px sans-serif;color:#fff;display:grid;grid-template-columns:repeat(3,512px);gap:6px}div{position:relative}span{position:absolute;left:6px;top:4px;background:#000a;padding:2px 6px}img{width:256px;height:256px;display:block;float:left}</style></head><body>
+<script>
+const K='cb1_5rwa_1_c786100f5c73a782fb7aabf7';
+const T=[[13,6696,3573],[13,6697,3573],[13,6696,3574],[13,6697,3574]];
+const V=[['dark raw','dark_nolabels',''],['dark A','dark_nolabels','sepia(.5) hue-rotate(160deg) saturate(1.4) brightness(1.35)'],['dark B','dark_nolabels','sepia(.6) hue-rotate(165deg) saturate(1.8) brightness(1.6) contrast(.9)'],['light inv','light_nolabels','invert(1) sepia(.5) hue-rotate(160deg) saturate(1.5) brightness(.85)'],['light inv B','light_nolabels','invert(.92) sepia(.4) hue-rotate(165deg) saturate(1.6) brightness(.9) contrast(.95)'],['voy inv','voyager_nolabels','invert(.9) hue-rotate(180deg) saturate(.6) brightness(.95)']];
+for(const[n,s,f] of V){const d=document.createElement('div');d.innerHTML=`<span>${n}</span>`+T.map(([z,x,y])=>`<img style="filter:${f}" src="https://basemaps.cartocdn.com/rastertiles/${s}/${z}/${x}/${y}.png?key=${K}">`).join('');document.body.append(d)}
+</script></body></html>
