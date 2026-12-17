@@ -174,9 +174,12 @@ h3{font-size:15px;margin:22px 0 8px;font-weight:800}
 .it.todo{border-style:dashed;border-width:1.5px;background:transparent}
 .it.todo .ic{background:transparent!important;color:var(--c);box-shadow:inset 0 0 0 2px var(--c)}
 .it.todo .t{font-weight:600}
-.ttag{display:inline-block;vertical-align:2px;margin-left:8px;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 1px}
+.ttag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;white-space:nowrap}
 .ttag.ret{background:color-mix(in srgb,var(--fly) 16%,transparent);color:var(--fly)}
 .ttag.one{background:var(--soft);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}
+.ttag.intl{background:color-mix(in srgb,#4338ca 16%,transparent);color:light-dark(#4338ca,#a5a8ff)}
+.ttag.dom{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
 .ttag.multi{background:color-mix(in srgb,var(--sea2) 16%,transparent);color:var(--sea2)}
 .segh{padding:10px 16px 0;font-size:12px;font-weight:800;color:var(--mute);border-top:1px solid var(--line)}
 .segh:first-of-type{border-top:0}
@@ -514,7 +517,7 @@ function itemRow(x){
  if(x.options?.length&&!x.chosen)sub=`${x.options.length} option${x.options.length>1?'s':''} to compare, `+sub;
  if(x.notes)sub+=', '+x.notes;
  const need=needs(x),done=!need.length;
- return`<button class="it ${done?'done':'todo'} ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)};--c:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}${(t=>t?`<span class="ttag ${t[1]}">${t[0]}</span>`:'')(flightTag(x))}</div><div class="s">${esc(sub)}</div>${done?'<div class="ok">✓ All set</div>':`<div class="need">Needs ${esc(need.join(', '))}</div>`}</span><span class="p">${rowPrice(x)}<br>${chip(x)}</span></button>`}
+ return`<button class="it ${done?'done':'todo'} ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)};--c:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}</div>${(t=>t?`<div class="tags">${t}</div>`:'')([(t=>t?`<span class="ttag ${t[1]}">${t[0]}</span>`:'')(flightTag(x)),(i=>i==null?'':`<span class="ttag ${i?'intl':'dom'}">${i?'International':'Domestic'}</span>`)(intl(x))].join(''))}<div class="s">${esc(sub)}</div>${done?'<div class="ok">✓ All set</div>':`<div class="need">Needs ${esc(need.join(', '))}</div>`}</span><span class="p">${rowPrice(x)}<br>${chip(x)}</span></button>`}
 function needs(x){if(isAct(x))return x.start?[]:['a day'];const n=[],g=groupOf(x),hasPrice=g.length>1?g.some(priced):priced(x);
  if(x.status==='plan')n.push(x.options?.length&&!x.chosen?'a choice':'booking');
  if(!hasPrice)n.push('price');
@@ -524,7 +527,7 @@ function needs(x){if(isAct(x))return x.start?[]:['a day'];const n=[],g=groupOf(x
 function rowPrice(x){const g=groupOf(x);if(g.length<2){if(!priced(x)&&x.options?.length&&!x.chosen){const m=Math.min(...x.options.map(o=>optTot(x,o)).filter(v=>v!=null));return isFinite(m)?`<span class="muted" style="font-size:12px;font-weight:600">from</span> ${kr(m)}`:'<span class="muted">–</span>'}return priceTxt(x)||'<span class="muted">–</span>'}
  if(g[0].id!==x.id)return'<span class="muted" style="font-weight:600">Included</span>';
  const t=gsum(g);return t==null?`<span class="muted">${g.length} ${gword(g)}</span>`:`${kr(t)}<span class="muted" style="font-weight:600;font-size:12px;display:block">${journey(g)?.type==='return'?'return, ':'for '}${g.length} ${gword(g)}</span>`}
-const FILTERS=[['all','All',x=>true],['flight','Flights',x=>x.kind==='leg'&&x.mode==='flight'],['boat','Ferries & boats',x=>x.kind==='leg'&&(x.mode==='ferry'||x.mode==='boat')],['road','Cars & buses',x=>x.kind==='leg'&&(x.mode==='car'||x.mode==='bus')],['stay','Stays',x=>x.type==='hotel'],['act','Activities',x=>isAct(x)],['todo','To do',x=>needs(x).length>0]];
+const FILTERS=[['all','All',x=>true],['flight','Flights',x=>x.kind==='leg'&&x.mode==='flight'],['intl','International flights',x=>intl(x)===true],['dom','Domestic flights',x=>intl(x)===false],['boat','Ferries & boats',x=>x.kind==='leg'&&(x.mode==='ferry'||x.mode==='boat')],['road','Cars & buses',x=>x.kind==='leg'&&(x.mode==='car'||x.mode==='bus')],['stay','Stays',x=>x.type==='hotel'],['act','Activities',x=>isAct(x)],['todo','To do',x=>needs(x).length>0]];
 let FILT=(()=>{try{return localStorage.getItem('trip-filter')||'all'}catch(e){return'all'}})();
 function renderTrip(){
  const el=$('p-trip');if(!S.ready){el.innerHTML='<div class="empty">Loading the trip…</div>';return}
@@ -573,6 +576,9 @@ function renderMoney(){
 const TOPEN=new Set();
 const AREAS=[['Hong Kong','Hong Kong',22.1,22.6,113.8,114.5],['Panglao','Philippines',9.5,9.65,123.7,123.9],['Bohol','Philippines',9.5,10.25,123.7,124.65],['Mactan','Philippines',10.2,10.36,123.93,124.06],['Cebu','Philippines',9.4,11.3,123.25,124.1],['Busuanga & Coron','Philippines',11.7,12.4,119.8,120.4],['Palawan','Philippines',8.3,11.6,117,119.9],['Negros','Philippines',9,11,122.3,123.25],['Panay','Philippines',10.4,11.9,121.8,123.2],['Siquijor','Philippines',9.1,9.3,123.45,123.7],['Luzon','Philippines',12.5,18.7,119.7,124.3],['Mindoro','Philippines',12.1,13.6,120.3,121.6],['Mindanao','Philippines',5.5,9.9,121.8,126.7]];
 const areaOf=x=>{if(x.area)return[x.area,x.country||''];for(const[a,c,la1,la2,lo1,lo2] of AREAS)if(x.lat>=la1&&x.lat<=la2&&x.lng>=lo1&&x.lng<=lo2)return[a,c];return[x.name.split(',')[0],'']};
+const CBOX=[['Sweden',55,69.5,10.5,24.5],['United Arab Emirates',22.5,26.5,51,56.5],['Qatar',24.4,26.3,50.6,51.7],['Thailand',5.5,20.5,97.3,105.7],['Singapore',1.15,1.48,103.6,104.1],['Malaysia',0.8,7.4,99.6,119.3],['Taiwan',21.8,25.4,119.9,122.1],['Japan',24,45.6,122.9,146],['South Korea',33,38.7,124.5,130],['Vietnam',8.4,23.4,102.1,109.5],['Indonesia',-11,6,95,141]];
+const countryOf=x=>{if(!x)return'';if(x.country)return x.country;const a=areaOf(x)[1];if(a)return a;for(const[c,la1,la2,lo1,lo2] of CBOX)if(x.lat>=la1&&x.lat<=la2&&x.lng>=lo1&&x.lng<=lo2)return c;return''};
+const intl=x=>{if(x.kind!=='leg'||x.mode!=='flight')return null;const a=countryOf(byId(x.from)),b=countryOf(byId(x.to));if(!a||!b)return null;return a!==b};
 const tzOf=x=>x.tz!=null?+x.tz:x.lng>95&&x.lng<135?8:x.lng>45&&x.lng<62?4:x.lng>-10&&x.lng<30&&x.lat>35?1:Math.round(x.lng/15);
 const parseDur=t=>{t=String(t||'').trim().toLowerCase().replace(',','.');if(!t)return null;let m=t.match(/^(\d+):(\d{1,2})$/);if(m)return+m[1]*60+ +m[2];
  const h=t.match(/(\d+(?:\.\d+)?)\s*h/),mi=t.match(/(\d+)\s*m/);if(h||mi)return Math.round((h?+h[1]*60:0)+(mi?+mi[1]:0));if(/^\d+(\.\d+)?$/.test(t))return Math.round(+t*60);return null};
@@ -583,14 +589,14 @@ const dh=m=>m>=1440*2?`${(m/1440).toFixed(1).replace('.0','')} days`:hm(m);
 function renderTime(){
  const legs=S.items.filter(x=>x.kind==='leg'&&x.start).sort((a,b)=>P(a.start)-P(b.start));const r=range();if(!r)return'';
  const byMode={},cnt={},modeItems={};let transit=0,missing=0;
- for(const x of legs){const m=legMins(x);if(m==null){missing++;continue}transit+=m;byMode[x.mode]=(byMode[x.mode]||0)+m;(modeItems[x.mode]=modeItems[x.mode]||[]).push([x,m]);cnt[x.mode]=(cnt[x.mode]||0)+1}
+ for(const x of legs){const m=legMins(x);if(m==null){missing++;continue}transit+=m;const mk=x.mode==='flight'?(intl(x)===false?'flight-dom':'flight-intl'):x.mode;byMode[mk]=(byMode[mk]||0)+m;(modeItems[mk]=modeItems[mk]||[]).push([x,m]);cnt[x.mode]=(cnt[x.mode]||0)+1}
  const stays0=S.items.filter(x=>x.kind==='place'&&x.type==='hotel'&&x.start&&x.end);
  const lays=[];for(let i=0;i<legs.length-1;i++){const a=legs[i],b=legs[i+1];if(a.to!==b.from||!hasT(a.end)||!hasT(b.start))continue;const m=(P(b.start)-P(a.end))/6e4;const slept=stays0.some(h=>h.start.slice(0,10)<b.start.slice(0,10)&&h.end.slice(0,10)>a.end.slice(0,10)||(h.start.slice(0,10)>=a.end.slice(0,10)&&h.start.slice(0,10)<b.start.slice(0,10)));if(m>0&&m<24*60&&!slept)lays.push([byId(a.to),m,a,b])}
  const layT=lays.reduce((s,l)=>s+l[1],0);
  const stays=S.items.filter(x=>x.kind==='place'&&x.type==='hotel'&&x.start&&x.end);
  const sum=(f)=>{const o={},it={};for(const x of stays){const k=f(x);if(k){o[k]=(o[k]||0)+nights(x);(it[k]=it[k]||[]).push([x,nights(x)])}}return Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,it[k]])};
  const city=sum(x=>x.name.split(',')[0].trim()),isl=sum(x=>areaOf(x)[0]),ctry=sum(x=>areaOf(x)[1]||null);
- const MN={flight:'Flights',ferry:'Ferries',boat:'Boats',car:'Car / transfer',bus:'Bus'};
+ const MN={'flight-intl':'International flights','flight-dom':'Domestic flights',flight:'Flights',ferry:'Ferries',boat:'Boats',car:'Car / transfer',bus:'Bus'};
  const bars=(rows,unit,c,sec,iu)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return rows.map(([k,v,its])=>{const key=sec+':'+k,op=TOPEN.has(key);return`<button type="button" class="trow" data-exp="${esc(key)}" aria-expanded="${op}"><span class="k" title="${esc(k)}"><span class="chev">${op?'▾':'▸'}</span>${esc(k)}</span><span class="bar"><i style="width:${v/mx*100}%;--c:${c}"></i></span><span class="v">${unit(v)}</span></button>${op&&its?`<div class="tdet">${its.map(([x,val])=>`<button type="button" class="tit" data-pick="${esc(x.id)}"><span>${esc(lbl(x))}<span class="muted">, ${esc(x.kind==='leg'?(byId(x.from)?.name||'?')+' → '+(byId(x.to)?.name||'?')+', '+fD(P(x.start)):fD(P(x.start))+' to '+fD(P(x.end)))}</span></span><b>${iu(val)}</b></button>`).join('')}</div>`:''}`}).join('')};
  const nn=n=>`${n} night${n===1?'':'s'}`;
  let h=`<h2 style="margin-top:28px">Where the time goes</h2><div class="tstats"><button type="button" data-jump="cal">Trip<b>${dh((r[1]-r[0])/6e4)}</b></button><button type="button" data-jump="t-mode">Travelling<b>${hm(transit)}</b></button><button type="button" data-jump="t-lay">Layovers<b>${hm(layT)}</b></button></div>`;
