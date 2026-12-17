@@ -56,6 +56,8 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 .side{display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--bg);overflow:hidden}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);height:auto}.mapwrap{height:58vh;min-height:380px}.side{border-left:0;border-top:1px solid var(--line);overflow:visible}}
 .leaflet-container{background:var(--sea);font:inherit}
+.app.mw{--sea:#eef2f3;--land:#ffffff;--coast:#8f9ca3}
+.app.mw .plab{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;color:#13242e}
 .land{fill:var(--land);fill-opacity:1;stroke:var(--coast);stroke-width:.7;stroke-opacity:.7}
 .leaflet-control-attribution{font-size:11px;background:color-mix(in srgb,var(--bg) 80%,transparent)!important;color:var(--mute)}
 .leaflet-control-attribution a{color:var(--mute)}
@@ -82,7 +84,8 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 .tools svg{width:18px;height:18px}
 .hint{position:absolute;z-index:500;bottom:76px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:14px;display:none;white-space:nowrap}
 .hint.on{display:block}
-@media(max-width:560px){.card{padding:12px 14px}.next{display:none}.tools button{padding:0 12px}.tools .lbl{display:none}}
+@media(max-width:1180px) and (min-width:901px){.tools .lbl{display:none}.tools button{padding:0 12px}}
+@media(max-width:600px){.card{padding:12px 14px}.next{display:none}.tools button{padding:0 12px}.tools .lbl{display:none}}
 .pin{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;border:2.5px solid var(--bg);box-shadow:0 2px 8px rgb(0 0 0/.3);transition:transform .15s}
 .pin svg{width:16px;height:16px}
 .pin.plan{border-style:dashed;opacity:.92}
@@ -114,13 +117,14 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 <button id="bPlace" title="Add a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><path d="M12 7v5M9.5 9.5h5"/></svg><span class="lbl">Place</span></button>
 <button id="bRoute" title="Add a route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18C8 6 16 6 20 10"/><path d="M15 9l5 1-1 5"/></svg><span class="lbl">Route</span></button>
 <button id="bAsia" title="Zoom to Asia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="lbl">Islands</span></button>
+<button id="bStyle" title="Change map style"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="lbl" id="bStyleL">White map</span></button>
 <button id="bAll" title="Show the whole trip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="lbl">Whole trip</span></button>
 </div>
 </div>
 
 <aside class="side">
 <style>
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:10px;border-bottom:1px solid var(--line)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 48px;gap:4px;padding:10px;border-bottom:1px solid var(--line)}
 .tabs button{border:0;background:none;height:44px;border-radius:10px;font-weight:600;font-size:15px;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--soft);color:var(--ink)}
 .pane{flex:1;overflow:auto;padding:18px 18px 40px}
@@ -205,11 +209,13 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 <button role="tab" data-tab="money" aria-selected="false">Money</button>
 <button role="tab" data-tab="cal" aria-selected="false">Calendar</button>
 <button role="tab" data-tab="tix" aria-selected="false">Tickets</button>
+<button role="tab" data-tab="set" aria-selected="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
 </nav>
 <section class="pane" id="p-trip"></section>
 <section class="pane" id="p-money" hidden></section>
 <section class="pane" id="p-cal" hidden></section>
 <section class="pane" id="p-tix" hidden></section>
+<section class="pane" id="p-set" hidden></section>
 </aside>
 </div>
 
@@ -347,7 +353,7 @@ function drawPins(){
 function drawLegs(){
  legL.clearLayers();
  const legs=S.items.filter(x=>x.kind==='leg');
- for(const x of legs){const A=byId(x.from),B=byId(x.to);if(!A||!B||A.lat==null||B.lat==null)continue;
+ for(const x of legs){const A=byId(x.from),B=byId(x.to);if(!A||!B||A.lat==null||B.lat==null||!onMap(x))continue;
   const a=map.latLngToLayerPoint([A.lat,A.lng]),b=map.latLngToLayerPoint([B.lat,B.lng]);
   const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<2)continue;
   const nx=-dy/len,ny=dx/len,bend=Math.min(len*.22,220);
@@ -376,6 +382,7 @@ function focus(x){if(!x)return;if(x.kind==='place')map.flyTo([x.lat,x.lng],Math.
 function select(id,fly=true){S.sel=id;drawPins();drawLegs();renderTrip();if(fly)focus(byId(id))}
 
 /* ---------- derived ---------- */
+const onMap=x=>{if(x.onMap===true||x.onMap===false)return x.onMap;const A=byId(x.from),B=byId(x.to);return!(A&&B&&(A.lng<90||B.lng<90))};
 const sk=x=>{const d=P(x.start);return x.kind==='place'&&!hasT(x.start)?+d+14*36e5:+d};
 const sorted=()=>S.items.filter(x=>x.start).sort((a,b)=>sk(a)-sk(b)||(a.created||0)-(b.created||0));
 function range(){const ds=[];for(const x of S.items){const a=P(x.start),b=P(x.end);if(a)ds.push(a);if(b)ds.push(b)}if(!ds.length)return null;return[new Date(Math.min(...ds)),new Date(Math.max(...ds))]}
@@ -440,8 +447,7 @@ function renderMoney(){
  if(cs.length)h+='<h3>By category</h3>'+cs.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><span class="bar"><i style="width:${v/mx*100}%;--c:${CATC[k]}"></i></span><span class="v">${kr(v)}</span></div>`).join('');
  h+=`<h3>Who paid what</h3><div class="people">${people().map(p=>`<div class="pp"><span class="muted">${esc(p)} has paid</span><b>${kr(spent[p]||0)}</b></div>`).join('')}</div><div class="settle">${owes}</div><p class="muted" style="font-size:13px;margin:4px 0 0">Paid bookings split 50/50 unless a booking is marked as for one person.</p>`;
  h+='<h3>Still to pay</h3>'+(dueL.length?dueL.map(x=>`<div class="due-row"><a href="#" data-edit="${esc(x.id)}">${esc(lbl(x))}</a><span>${priceTxt(x)||'no price'}</span><button class="btn" data-pay="${esc(x.id)}">Mark paid</button></div>`).join(''):'<p class="muted" style="margin:0">Nothing booked is unpaid.</p>');
- h+=`<h3>Exchange rates to SEK</h3><div class="rates">${CURS.filter(c=>c!=='SEK').map(c=>`<label>1 ${c}<input id="rate-${c}" type="number" step="any" inputmode="decimal" value="${esc(S.settings.rates?.[c]??'')}"></label>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">Rough rates, not live. Check them before you rely on the totals.</p>`;
- h+=`<details><summary>Backup and restore</summary><p class="muted" style="font-size:14px">Copy the whole plan as text to keep somewhere safe, or paste a backup to restore it.</p><textarea id="bk" placeholder="Paste a backup here"></textarea><div class="btnrow"><button class="btn" id="bkCopy">Copy backup</button><button class="btn" id="bkLoad">Restore pasted</button></div></details>`;
+ h+=`<p class="muted" style="font-size:13px;margin:18px 0 0">Converted to SEK with the rates in <a href="#" data-goto="set">Settings</a>.</p>`;
  el.innerHTML=h;
 }
 
@@ -476,7 +482,15 @@ function renderTix(){
  el.innerHTML=h;
 }
 
-function renderAll(){renderHead();drawPins();drawLegs();renderTrip();renderMoney();renderCal();renderTix()}
+function renderSet(){
+ const el=$('p-set'),ms=mapStyle();
+ let h=`<h2>Settings</h2><h3 style="margin-top:0">Map style</h3><div class="seg2" id="msSeg" style="max-width:320px"><button type="button" data-ms="sea" class="${ms==='sea'?'on':''}">Blue sea</button><button type="button" data-ms="white" class="${ms==='white'?'on':''}">White</button></div><p class="muted" style="font-size:13px;margin:6px 0 0">Saved on this device.</p>
+ <h3>Exchange rates to SEK</h3><div class="rates">${CURS.filter(c=>c!=='SEK').map(c=>`<label>1 ${c}<input id="rate-${c}" type="number" step="any" inputmode="decimal" value="${esc(S.settings.rates?.[c]??'')}"></label>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">Rough rates, not live. Check them before you rely on the totals.</p>
+ <h3>Backup and restore</h3><p class="muted" style="font-size:14px;margin:0 0 8px">Copy the whole plan as text to keep it safe or send it to someone. Paste a backup in the box to restore it.</p><textarea id="bk" placeholder="Paste a backup here"></textarea><div class="btnrow"><button class="btn" id="bkCopy">Copy backup</button><button class="btn" id="bkLoad">Restore pasted</button></div>`;
+ if(document.getElementById('gate'))h+=`<h3>Code lock</h3><div class="btnrow" style="justify-content:flex-start"><button class="btn" id="lockNow">Lock this device</button></div>`;
+ el.innerHTML=h;
+}
+function renderAll(){renderHead();drawPins();drawLegs();renderTrip();renderMoney();renderCal();renderTix();if(!$('p-set').contains(document.activeElement))renderSet()}
 
 /* ---------- editor ---------- */
 let draft=null,isNew=false;
@@ -491,6 +505,7 @@ function openEditor(x,fresh=false){
  if(leg)h+=`<label>From<select id="e-from">${opt(places,draft.from)}</select></label><label>To<select id="e-to">${opt(places,draft.to)}</select></label><label>How<select id="e-mode">${opt(MODES,draft.mode)}</select></label><label>Name or flight no.<input id="e-name" value="${esc(draft.name||'')}" placeholder="e.g. PR 2782"></label>`;
  else h+=`${fresh?`<label class="w">Pick a known spot<select id="e-spot"><option value="">Or type your own below</option>${SPOTS.map((s,i)=>`<option value="${i}">${esc(s[0])}</option>`).join('')}</select></label>`:''}<label class="w">Name<input id="e-name" value="${esc(draft.name||'')}" placeholder="e.g. Hotel name"></label><label>Type<select id="e-type">${opt(TYPES,draft.type)}</select></label><label>Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="booked">Booked</button></div></label>`;
  h+=`<label>${leg?'Departs':'From / check-in'}<input id="e-start" type="${dt}" value="${esc(v(draft.start))}"></label><label>${leg?'Arrives':'To / check-out'}<input id="e-end" type="${dt}" value="${esc(v(draft.end))}"></label>`;
+ if(leg)h+=`<label class="sw w"><input type="checkbox" id="e-onmap" ${onMap(draft)?'checked':''}>Show this route on the map</label>`;
  if(leg)h+=`<label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="booked">Booked</button></div></label>`;
  h+=`<label>Price<input id="e-price" type="number" step="any" inputmode="decimal" value="${esc(draft.price??'')}" placeholder="0"></label><label>Currency<select id="e-cur">${opt(CURS.map(c=>[c,c]),draft.cur||'SEK')}</select></label>
  <label class="sw"><input type="checkbox" id="e-paid" ${draft.paid?'checked':''}>Paid</label><label>Paid by<select id="e-payer">${opt(pp.map(p=>[p,p]),draft.payer||pp[0])}</select></label>
@@ -507,7 +522,7 @@ function closeEditor(){$('ov').classList.remove('on');draft=null}
 function saveEditor(){
  if(!draft)return;const g=i=>$(i)?.value;const leg=draft.kind==='leg';
  const x={...draft,name:g('e-name').trim(),start:g('e-start')||'',end:g('e-end')||'',price:g('e-price')===''?null:+g('e-price'),cur:g('e-cur'),paid:$('e-paid').checked,payer:g('e-payer'),forWho:g('e-for'),ref:g('e-ref').trim(),notes:g('e-notes').trim()};
- if(leg){x.from=g('e-from');x.to=g('e-to');x.mode=g('e-mode');if(x.from===x.to){toast('Pick two different places');return}}else{x.type=g('e-type');if(!x.name){toast('Give the place a name');return}}
+ if(leg){x.from=g('e-from');x.to=g('e-to');x.mode=g('e-mode');x.onMap=$('e-onmap').checked;if(x.from===x.to){toast('Pick two different places');return}}else{x.type=g('e-type');if(!x.name){toast('Give the place a name');return}}
  if(x.paid&&x.status==='plan')x.status='booked';
  if(x.start&&x.end&&x.end<x.start){toast('End is before start');return}
  closeEditor();putItem(x);S.sel=x.id;renderAll();toast(isNew?'Added':'Saved');
@@ -519,6 +534,14 @@ $('dDel').onclick=()=>{const x=byId(draft?.id);if(!x)return closeEditor();const 
 $('toastU').onclick=()=>{if(undo){undo.forEach(putItem);undo=null;toast('Restored')}};
 let tt;function toast(t,u=false){$('toastT').textContent=t;$('toastU').style.display=u?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),u?6000:2200)}
 
+/* ---------- map style ---------- */
+const MSK='trip-map-style';
+function mapStyle(){try{return localStorage.getItem(MSK)||'sea'}catch(e){return'sea'}}
+function setMapStyle(v){try{localStorage.setItem(MSK,v)}catch(e){}applyMapStyle();renderSet()}
+function applyMapStyle(){const w=mapStyle()==='white';document.querySelector('.app').classList.toggle('mw',w);$('bStyleL').textContent=w?'Blue map':'White map';$('bStyle').title=w?'Switch to blue sea map':'Switch to white map'}
+$('bStyle').onclick=()=>setMapStyle(mapStyle()==='white'?'sea':'white');
+applyMapStyle();
+
 /* ---------- interactions ---------- */
 function setMode(m){S.mode=m;$('bPlace').classList.toggle('on',m==='place');$('hint').classList.toggle('on',m==='place');map.getContainer().style.cursor=m==='place'?'crosshair':''}
 $('bPlace').onclick=()=>setMode(S.mode==='place'?'idle':'place');
@@ -526,7 +549,7 @@ $('bRoute').onclick=()=>{const ps=S.items.filter(p=>p.kind==='place');if(ps.leng
 $('bAll').onclick=fitAll;$('bAsia').onclick=fitAsia;
 map.on('click',e=>{if(S.mode!=='place')return;setMode('idle');openEditor({id:uid(),kind:'place',type:'sight',name:'',lat:+e.latlng.lat.toFixed(5),lng:+e.latlng.lng.toFixed(5),status:'plan',cur:'PHP',price:null,created:Date.now()},true)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('ov').classList.contains('on'))closeEditor();else setMode('idle')}if(e.key==='Enter'&&$('ov').classList.contains('on')&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='BUTTON'){e.preventDefault();saveEditor()}});
-function showTab(t){S.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));['trip','money','cal','tix'].forEach(k=>$('p-'+k).hidden=k!==t)}
+function showTab(t){S.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));['trip','money','cal','tix','set'].forEach(k=>$('p-'+k).hidden=k!==t)}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab)};
 document.querySelector('.side').addEventListener('click',e=>{
  const it=e.target.closest('.it');if(it){const x=byId(it.dataset.id);if(S.sel===x.id)openEditor(x);else select(x.id);return}
@@ -535,6 +558,9 @@ document.querySelector('.side').addEventListener('click',e=>{
  const pay=e.target.closest('[data-pay]');if(pay){const x=byId(pay.dataset.pay);putItem({...x,paid:true});toast('Marked as paid');return}
  const cp=e.target.closest('[data-copy]');if(cp){navigator.clipboard?.writeText(cp.dataset.copy).then(()=>toast('Copied '+cp.dataset.copy),()=>toast('Copy not allowed here'));return}
  const dy=e.target.closest('[data-day]');if(dy){const d=P(dy.dataset.day),st=stayOn(d);const leg=S.items.find(x=>x.kind==='leg'&&x.start?.slice(0,10)===dy.dataset.day);const t=st||leg;if(t){select(t.id);if(innerWidth<=900)scrollTo({top:0,behavior:'smooth'})}else toast('Nothing planned that day');return}
+ const gt=e.target.closest('[data-goto]');if(gt){e.preventDefault();showTab(gt.dataset.goto);return}
+ const ms=e.target.closest('[data-ms]');if(ms){setMapStyle(ms.dataset.ms);return}
+ if(e.target.id==='lockNow'){try{localStorage.removeItem('plannerio-unlocked')}catch(err){}location.reload();return}
  if(e.target.id==='bkCopy'){navigator.clipboard?.writeText(JSON.stringify({items:S.items,settings:S.settings})).then(()=>toast('Backup copied'),()=>{$('bk').value=JSON.stringify({items:S.items,settings:S.settings});$('bk').select();toast('Select all and copy the text')});return}
  if(e.target.id==='bkLoad'){try{const d=JSON.parse($('bk').value);if(!Array.isArray(d.items))throw 0;d.items.forEach(putItem);if(d.settings){S.settings={...S.settings,...d.settings};putSettings()}toast(`Restored ${d.items.length} items`)}catch(err){toast('That does not look like a backup')}}
 });
