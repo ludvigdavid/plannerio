@@ -56,6 +56,8 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 .side{display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--bg);overflow:hidden}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);height:auto}.mapwrap{height:58vh;min-height:380px}.side{border-left:0;border-top:1px solid var(--line);overflow:visible}}
 .leaflet-container{background:var(--sea);font:inherit}
+.app.tiles .leaflet-container{background:#e9eef0}
+.app.tiles .plab{color:#13242e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .app.mw{--sea:#eef2f3;--land:#ffffff;--coast:#8f9ca3}
 .app.mw .plab{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;color:#13242e}
 .land{fill:var(--land);fill-opacity:1;stroke:var(--coast);stroke-width:.7;stroke-opacity:.7}
@@ -332,11 +334,14 @@ function delItem(id){S.items=S.items.filter(x=>x.id!==id);if(S.sel===id)S.sel=nu
 function putSettings(){renderAll();if(db)db.doc('meta/settings').set(JSON.parse(JSON.stringify(S.settings))).catch(fail);else saveLocal()}
 
 /* ---------- map ---------- */
-const map=L.map('map',{zoomControl:false,worldCopyJump:false,attributionControl:true,minZoom:2,maxZoom:15,zoomSnap:.25}).setView([14,118],5);
+const TILES=true;
+const map=L.map('map',{zoomControl:false,worldCopyJump:false,attributionControl:true,minZoom:2,maxZoom:TILES?19:15,zoomSnap:TILES?1:.25}).setView([14,118],5);
 L.control.zoom({position:'bottomright'}).addTo(map);
-map.attributionControl.setPrefix(false).addAttribution('Coastlines: Natural Earth');
+map.attributionControl.setPrefix(false);
+let tileL=null;
+if(!TILES)map.attributionControl.addAttribution('Coastlines: Natural Earth');
 const R=L.svg({padding:.5});
-fetch('land.json').then(r=>r.json()).then(g=>{L.geoJSON(g,{renderer:R,className:'land',interactive:false}).addTo(map).bringToBack()}).catch(()=>{});
+if(!TILES)fetch('land.json').then(r=>r.json()).then(g=>{L.geoJSON(g,{renderer:R,className:'land',interactive:false}).addTo(map).bringToBack()}).catch(()=>{});
 const legL=L.layerGroup().addTo(map),pinL=L.layerGroup().addTo(map);
 const BOUNDS_ASIA=[[7.5,112.5],[23.5,125.5]];
 
@@ -538,8 +543,9 @@ let tt;function toast(t,u=false){$('toastT').textContent=t;$('toastU').style.dis
 const MSK='trip-map-style';
 function mapStyle(){try{return localStorage.getItem(MSK)||'sea'}catch(e){return'sea'}}
 function setMapStyle(v){try{localStorage.setItem(MSK,v)}catch(e){}applyMapStyle();renderSet()}
-function applyMapStyle(){const w=mapStyle()==='white';document.querySelector('.app').classList.toggle('mw',w);$('bStyleL').textContent=w?'Blue map':'White map';$('bStyle').title=w?'Switch to blue sea map':'Switch to white map'}
+function applyMapStyle(){const w=mapStyle()==='white';if(TILES){if(tileL)map.removeLayer(tileL);tileL=L.tileLayer(`https://{s}.basemaps.cartocdn.com/${w?'light_all':'rastertiles/voyager'}/{z}/{x}/{y}{r}.png`,{subdomains:'abcd',maxZoom:19,detectRetina:true,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);tileL.bringToBack()}document.querySelector('.app').classList.toggle('mw',w);$('bStyleL').textContent=w?'Blue map':'White map';$('bStyle').title=w?'Switch to blue sea map':'Switch to white map'}
 $('bStyle').onclick=()=>setMapStyle(mapStyle()==='white'?'sea':'white');
+if(TILES)document.querySelector('.app').classList.add('tiles');
 applyMapStyle();
 
 /* ---------- interactions ---------- */
