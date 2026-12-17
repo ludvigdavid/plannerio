@@ -56,6 +56,11 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 .side{display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--bg);overflow:hidden}
 .app.nopanel{grid-template-columns:minmax(0,1fr)}.app.nopanel .side{display:none}
 .ptog{position:absolute;z-index:500;right:10px;bottom:96px;width:44px;height:44px;border-radius:12px;border:0;background:var(--bg);color:var(--ink);box-shadow:0 4px 16px rgb(0 0 0/.16);display:grid;place-items:center}
+.fsb{position:absolute;z-index:500;right:10px;bottom:148px;width:44px;height:44px;border-radius:12px;border:0;background:var(--bg);color:var(--ink);box-shadow:0 4px 16px rgb(0 0 0/.16);display:grid;place-items:center}
+.fsb:hover{background:var(--soft)}.fsb svg{width:20px;height:20px}.fsb .ex{display:none}
+.app.fs .mapwrap{position:fixed;inset:0;z-index:1500;height:100vh;height:100dvh}
+.app.fs .card,.app.fs .ptog{display:none}
+.app.fs .fsb{bottom:96px}.app.fs .fsb .en{display:none}.app.fs .fsb .ex{display:block}
 .ptog:hover{background:var(--soft)}.ptog svg{width:20px;height:20px;transition:transform .2s}
 .app.nopanel .ptog svg{transform:rotate(180deg)}
 @media(max-width:900px){.ptog svg{transform:rotate(90deg)}.app.nopanel .ptog svg{transform:rotate(-90deg)}.app.nopanel .mapwrap{height:100vh;height:100dvh}}
@@ -134,6 +139,7 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 <div class="next" id="tNext"></div>
 <div class="sync" id="sync"><i></i><span>Loading…</span></div>
 </div>
+<button class="fsb" id="fsb" aria-label="Fullscreen map" title="Fullscreen map"><svg class="en" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="ex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
 <button class="ptog" id="ptog" aria-label="Hide side panel" title="Hide side panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
 <div class="cmenu" id="cmenu" role="menu"></div>
 <div class="hint" id="hint">Click the map where the place is, Esc to cancel</div>
@@ -410,7 +416,7 @@ const lbl=x=>x.kind==='leg'?(x.name||`${byId(x.from)?.name||'?'} → ${byId(x.to
 
 /* ---------- store ---------- */
 let db=null;const LK='trip-hk-ph-2027';
-const APP_VERSION='2026-12-18 00:20';
+const APP_VERSION='2026-12-18 00:26';
 const MIGR=[['cebu-2026-12-18',items=>{
  const up=(match,data)=>{const i=items.findIndex(match);if(i>=0)items[i]={...items[i],...data};else items.push(data)};
  const isF=(x,n)=>x.kind==='leg'&&new RegExp('^'+n.replace(' ','\\s?')+'$','i').test((x.name||'').trim());
@@ -843,6 +849,12 @@ $('bAsia').onclick=e=>{e.stopPropagation();renderCmenu();$('cmenu').classList.to
 $('cmenu').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c;try{localStorage.setItem(ISK,k)}catch(err){}$('cmenu').classList.remove('on');renderCmenu();const c=COUNTRIES.find(x=>x[0]===k);if(c)map.flyToBounds(c[2],{...pad(),duration:.8});drawIsl()};
 document.addEventListener('click',e=>{if(!e.target.closest('#cmenu,#bAsia'))$('cmenu').classList.remove('on')});
 renderCmenu();
+function setFs(on){const app=document.querySelector('.app');app.classList.toggle('fs',on);$('fsb').title=$('fsb').ariaLabel=on?'Exit fullscreen':'Fullscreen map';
+ if(on){try{const r=document.documentElement.requestFullscreen?.({navigationUI:'hide'});r?.catch?.(()=>{})}catch(e){}}else if(document.fullscreenElement){try{document.exitFullscreen()?.catch?.(()=>{})}catch(e){}}
+ setTimeout(()=>map.invalidateSize(),80);setTimeout(()=>map.invalidateSize(),400)}
+$('fsb').onclick=()=>setFs(!document.querySelector('.app').classList.contains('fs'));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.querySelector('.app').classList.contains('fs'))setFs(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.app').classList.contains('fs')&&!$('ov').classList.contains('on')&&S.mode!=='place')setFs(false)});
 const PK='trip-panel-hidden';
 function setPanel(h){const app=document.querySelector('.app');app.classList.toggle('nopanel',h);$('ptog').title=$('ptog').ariaLabel=h?'Show side panel':'Hide side panel';try{localStorage.setItem(PK,h?'1':'')}catch(e){}setTimeout(()=>map.invalidateSize(),60)}
 $('ptog').onclick=()=>setPanel(!document.querySelector('.app').classList.contains('nopanel'));
