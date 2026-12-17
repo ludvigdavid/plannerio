@@ -57,7 +57,11 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);height:auto}.mapwrap{height:58vh;min-height:380px}.side{border-left:0;border-top:1px solid var(--line);overflow:visible}}
 .leaflet-container{background:var(--sea);font:inherit}
 .app.tiles .leaflet-container{background:#e9eef0}
-.app.tiles .plab{color:#13242e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.app.tiles:not(.mb) .plab{color:#13242e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.app.mb{--sea:#0d1c24;--land:#1a2e37;--coast:#4f7180}
+.app.mb .plab{color:#e8f1f2;text-shadow:0 0 3px #0d1c24,0 0 3px #0d1c24,0 0 3px #0d1c24}
+.app.tiles.mb .leaflet-container{background:#0d1c24}
+.app.tiles.mb .leaflet-tile-pane{filter:grayscale(1) brightness(.3) sepia(.7) hue-rotate(160deg) saturate(1.1) contrast(1.6)}
 .app.mw{--sea:#eef2f3;--land:#ffffff;--coast:#8f9ca3}
 .app.mw .plab{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;color:#13242e}
 .land{fill:var(--land);fill-opacity:1;stroke:var(--coast);stroke-width:.7;stroke-opacity:.7}
@@ -489,7 +493,7 @@ function renderTix(){
 
 function renderSet(){
  const el=$('p-set'),ms=mapStyle();
- let h=`<h2>Settings</h2><h3 style="margin-top:0">Map style</h3><div class="seg2" id="msSeg" style="max-width:320px"><button type="button" data-ms="sea" class="${ms==='sea'?'on':''}">Blue sea</button><button type="button" data-ms="white" class="${ms==='white'?'on':''}">White</button></div><p class="muted" style="font-size:13px;margin:6px 0 0">Saved on this device.</p>
+ let h=`<h2>Settings</h2><h3 style="margin-top:0">Map style</h3><div class="seg2" id="msSeg" style="max-width:420px;grid-template-columns:repeat(3,minmax(0,1fr))">${MS.map(([k,t])=>`<button type="button" data-ms="${k}" class="${ms===k?'on':''}">${t}</button>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">Saved on this device.</p>
  <h3>Exchange rates to SEK</h3><div class="rates">${CURS.filter(c=>c!=='SEK').map(c=>`<label>1 ${c}<input id="rate-${c}" type="number" step="any" inputmode="decimal" value="${esc(S.settings.rates?.[c]??'')}"></label>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">Rough rates, not live. Check them before you rely on the totals.</p>
  <h3>Backup and restore</h3><p class="muted" style="font-size:14px;margin:0 0 8px">Copy the whole plan as text to keep it safe or send it to someone. Paste a backup in the box to restore it.</p><textarea id="bk" placeholder="Paste a backup here"></textarea><div class="btnrow"><button class="btn" id="bkCopy">Copy backup</button><button class="btn" id="bkLoad">Restore pasted</button></div>`;
  if(document.getElementById('gate'))h+=`<h3>Code lock</h3><div class="btnrow" style="justify-content:flex-start"><button class="btn" id="lockNow">Lock this device</button></div>`;
@@ -541,10 +545,11 @@ let tt;function toast(t,u=false){$('toastT').textContent=t;$('toastU').style.dis
 
 /* ---------- map style ---------- */
 const MSK='trip-map-style';
+const MS=TILES?[['sea','Colour'],['white','White'],['blue','Blue grey']]:[['sea','Blue sea'],['white','White'],['blue','Blue grey']];
 function mapStyle(){try{return localStorage.getItem(MSK)||'sea'}catch(e){return'sea'}}
 function setMapStyle(v){try{localStorage.setItem(MSK,v)}catch(e){}applyMapStyle();renderSet()}
-function applyMapStyle(){const w=mapStyle()==='white';if(TILES){if(tileL)map.removeLayer(tileL);tileL=L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${w?'light_nolabels':'voyager_nolabels'}/{z}/{x}/{y}{r}.png?key=${CARTO_KEY}`,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);tileL.bringToBack()}document.querySelector('.app').classList.toggle('mw',w);$('bStyleL').textContent=w?'Blue map':'White map';$('bStyle').title=w?'Switch to blue sea map':'Switch to white map'}
-$('bStyle').onclick=()=>setMapStyle(mapStyle()==='white'?'sea':'white');
+function applyMapStyle(){const ms=mapStyle(),w=ms==='white';document.querySelector('.app').classList.toggle('mb',ms==='blue');if(TILES){if(tileL)map.removeLayer(tileL);tileL=L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${ms!=='sea'?'light_nolabels':'voyager_nolabels'}/{z}/{x}/{y}{r}.png?key=${CARTO_KEY}`,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);tileL.bringToBack()}document.querySelector('.app').classList.toggle('mw',w);const nx=MS[(MS.findIndex(m=>m[0]===ms)+1)%MS.length];$('bStyleL').textContent=nx[1];$('bStyle').title='Switch map to '+nx[1]}
+$('bStyle').onclick=()=>{const i=MS.findIndex(m=>m[0]===mapStyle());setMapStyle(MS[(i+1)%MS.length][0])};
 if(TILES)document.querySelector('.app').classList.add('tiles');
 applyMapStyle();
 
