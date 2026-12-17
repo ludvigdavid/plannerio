@@ -136,7 +136,7 @@ document.getElementById("gbox").addEventListener("submit",e=>{e.preventDefault()
 </div>
 <button class="ptog" id="ptog" aria-label="Hide side panel" title="Hide side panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
 <div class="cmenu" id="cmenu" role="menu"></div>
-<div class="hint" id="hint">Click the map where the place is · Esc to cancel</div>
+<div class="hint" id="hint">Click the map where the place is, Esc to cancel</div>
 <div class="tools">
 <button id="bPlace" title="Add a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><path d="M12 7v5M9.5 9.5h5"/></svg><span class="lbl">Place</span></button>
 <button id="bRoute" title="Add a route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18C8 6 16 6 20 10"/><path d="M15 9l5 1-1 5"/></svg><span class="lbl">Route</span></button>
@@ -333,10 +333,10 @@ const SEED={settings:{rates:{SEK:1,HKD:1.3,PHP:0.17,EUR:11,USD:10.2},people:['Lu
 {id:'got',kind:'place',type:'airport',name:'Göteborg Landvetter (GOT)',lat:57.6628,lng:12.2798,status:'booked'},
 {id:'auh',kind:'place',type:'airport',name:'Abu Dhabi (AUH)',lat:24.4330,lng:54.6511,status:'booked'},
 {id:'hkg',kind:'place',type:'airport',name:'Hong Kong Intl (HKG)',lat:22.3080,lng:113.9185,status:'booked'},
-{id:'f1',kind:'leg',mode:'flight',name:'EY 176',from:'got',to:'auh',start:'2027-01-30T09:10',end:'2027-01-30T18:55',status:'booked',paid:true,price:null,cur:'SEK',payer:'both',ref:'',notes:'Etihad · Airbus A321LR · Economy · Terminal A in AUH'},
-{id:'f2',kind:'leg',mode:'flight',name:'EY 870',from:'auh',to:'hkg',start:'2027-01-30T21:10',end:'2027-01-31T08:40',status:'booked',paid:true,price:null,cur:'SEK',payer:'both',ref:'',notes:'Etihad · Boeing 787-9 · arrives HKG Terminal 1'},
-{id:'f3',kind:'leg',mode:'flight',name:'EY 871',from:'hkg',to:'auh',start:'2027-02-20T19:45',end:'2027-02-21T00:30',status:'booked',paid:true,price:null,cur:'SEK',payer:'both',ref:'',notes:'Etihad · Boeing 787-9 · departs HKG Terminal 1'},
-{id:'f4',kind:'leg',mode:'flight',name:'EY 175',from:'auh',to:'got',start:'2027-02-21T02:50',end:'2027-02-21T07:25',status:'booked',paid:true,price:null,cur:'SEK',payer:'both',ref:'',notes:'Etihad · Airbus A321LR'},
+{id:'f1',kind:'leg',mode:'flight',name:'EY 176',from:'got',to:'auh',start:'2027-01-30T09:10',end:'2027-01-30T18:55',status:'booked',paid:true,price:null,cur:'SEK',payer:'both',ref:'',notes:'Etihad, Airbus A321LR, Economy, Terminal A in AUH'},
+{id:'f2',kind:'leg',mode:'flight',name:'EY 870',from:'auh',to:'hkg',start:'2027-01-30T21:10',end:'2027-01-31T08:40',status:'booked',paid:true,price:null,cur:'SEK',payer:'both',ref:'',notes:'Etihad, Boeing 787-9, arrives HKG Terminal 1'},
+{id:'f3',kind:'leg',mode:'flight',name:'EY 871',from:'hkg',to:'auh',start:'2027-02-20T19:45',end:'2027-02-21T00:30',status:'booked',paid:true,price:null,cur:'SEK',payer:'both',ref:'',notes:'Etihad, Boeing 787-9, departs HKG Terminal 1'},
+{id:'f4',kind:'leg',mode:'flight',name:'EY 175',from:'auh',to:'got',start:'2027-02-21T02:50',end:'2027-02-21T07:25',status:'booked',paid:true,price:null,cur:'SEK',payer:'both',ref:'',notes:'Etihad, Airbus A321LR'},
 {id:'hk1',kind:'place',type:'hotel',name:'Hong Kong',lat:22.2988,lng:114.1722,start:'2027-01-31',end:'2027-02-03',status:'plan',cur:'HKD',price:null,notes:'Hotel not booked yet'},
 {id:'ceb',kind:'place',type:'airport',name:'Cebu Mactan (CEB)',lat:10.3075,lng:123.9794,status:'plan'},
 {id:'moal',kind:'place',type:'hotel',name:'Moalboal',lat:9.9406,lng:123.3942,start:'2027-02-03',end:'2027-02-06',status:'plan',cur:'PHP',price:null},
@@ -440,7 +440,7 @@ function drawLegs(){
   const tri=[[h.x+ux*s,h.y+uy*s],[h.x-ux*s*.7-uy*s*.75,h.y-uy*s*.7+ux*s*.75],[h.x-ux*s*.7+uy*s*.75,h.y-uy*s*.7-ux*s*.75]].map(([px,py])=>map.layerPointToLatLng(L.point(px,py)));
   L.polygon(tri,{renderer:R,className:'head '+cls,interactive:false}).addTo(legL);
   const hit=L.polyline(ll,{renderer:R,className:'hit'}).addTo(legL);
-  const st=P(x.start);hit.bindTooltip(`<b>${esc(lbl(x))}</b><br>${esc(A.name)} → ${esc(B.name)}${st?'<br>'+esc(fD(st))+(hasT(x.start)?' · '+esc(fT(st)):''):''}`,{sticky:true,direction:'top'});
+  const st=P(x.start);hit.bindTooltip(`<b>${esc(lbl(x))}</b><br>${esc(A.name)} → ${esc(B.name)}${st?'<br>'+esc(fD(st))+(hasT(x.start)?', '+esc(fT(st)):''):''}`,{sticky:true,direction:'top'});
   hit.on('click',()=>{select(x.id,false);openEditor(x)})}
 }
 map.on('zoomend viewreset',()=>{drawLegs();zc();drawIsl()});
@@ -461,7 +461,7 @@ function journey(g){const f=g.filter(y=>y.kind==='leg'&&y.mode==='flight');if(!f
  if(cut>=0&&f[0].from===f[f.length-1].to)return{type:'return',out:f.slice(0,cut+1),back:f.slice(cut+1)};
  return{type:cut>=0?'multi':'oneway',out:f,back:[]}}
 function flightTag(x){if(x.kind!=='leg'||x.mode!=='flight')return'';const j=journey(groupOf(x));if(!j)return'';
- if(j.type==='return')return j.out.includes(x)?['Return · out','ret']:['Return · home','ret'];if(j.type==='multi')return['Multi-city','multi'];return['One-way','one']}
+ if(j.type==='return')return j.out.includes(x)?['Return: out','ret']:['Return: home','ret'];if(j.type==='multi')return['Multi-city','multi'];return['One-way','one']}
 const gsum=g=>g.some(priced)?g.reduce((a,y)=>a+(sek(y)||0),0):null;
 const gword=g=>g.every(y=>y.mode==='flight')?'flights':'items';
 const onMap=x=>{if(x.onMap===true||x.onMap===false)return x.onMap;const A=byId(x.from),B=byId(x.to);return!(A&&B&&(A.lng<90||B.lng<90))};
@@ -480,24 +480,24 @@ function chip(x){if(x.status==='plan')return'<span class="chip plan">Plan</span>
 /* ---------- header ---------- */
 function renderHead(){
  const r=range(),now=new Date();
- if(r){$('tDates').textContent=`${fD(r[0])} – ${fD(r[1])} ${r[1].getFullYear()} · ${Math.round((r[1]-r[0])/864e5)} days`;
+ if(r){$('tDates').textContent=`${fD(r[0])} – ${fD(r[1])} ${r[1].getFullYear()}, ${Math.round((r[1]-r[0])/864e5)} days`;
   const days=Math.ceil((new Date(r[0].getFullYear(),r[0].getMonth(),r[0].getDate())-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
   if(days>0){$('tDays').textContent=days;$('tDaysL').textContent=days===1?'day to go':'days to go'}else if(now<=r[1]){$('tDays').textContent='Day '+(1-days);$('tDaysL').textContent='of the trip'}else{$('tDays').textContent='Home';$('tDaysL').textContent='hope it was great'}}
  const nx=sorted().find(x=>P(x.start)>now);
- $('tNext').innerHTML=nx?`<small>Next up</small><b>${esc(lbl(nx))}</b> · ${esc(fD(P(nx.start)))}${hasT(nx.start)?' '+esc(fT(P(nx.start))):''}${nx.kind==='leg'?`<small>${esc(byId(nx.from)?.name||'')} → ${esc(byId(nx.to)?.name||'')}</small>`:''}`:'';
- $('sync').className='sync'+(S.shared?' on':'');$('sync').lastElementChild.textContent=S.shared?'Shared live · edits sync for both of you':'Saved on this device only';
+ $('tNext').innerHTML=nx?`<small>Next up</small><b>${esc(lbl(nx))}</b>, ${esc(fD(P(nx.start)))}${hasT(nx.start)?' '+esc(fT(P(nx.start))):''}${nx.kind==='leg'?`<small>${esc(byId(nx.from)?.name||'')} → ${esc(byId(nx.to)?.name||'')}</small>`:''}`:'';
+ $('sync').className='sync'+(S.shared?' on':'');$('sync').lastElementChild.textContent=S.shared?'Shared live, edits sync for both of you':'Saved on this device only';
 }
 
 /* ---------- trip tab ---------- */
 function itemRow(x){
  const st=P(x.start);let sub='';
- if(x.kind==='leg'){const A=byId(x.from),B=byId(x.to);sub=`${A?.name||'?'} → ${B?.name||'?'}`;const ar=arrOf(x);if(hasT(x.start))sub=fT(st)+(ar?'–'+fT(ar):'')+(x.dur&&!hasT(x.end)?` (${hm(x.dur)})`:'')+' · '+sub;else if(x.dur)sub=hm(x.dur)+' · '+sub}
- else if(x.type==='hotel'&&x.end){const n=nights(x);sub=`${n} night${n===1?'':'s'} · until ${fD(P(x.end))}`}else sub=TYPES.find(t=>t[0]===x.type)?.[1]||'';
- if(x.choice)sub=x.choice+' · '+sub;
- if(x.options?.length&&!x.chosen)sub=`${x.options.length} option${x.options.length>1?'s':''} to compare · `+sub;
- if(x.notes)sub+=' · '+x.notes;
+ if(x.kind==='leg'){const A=byId(x.from),B=byId(x.to);sub=`${A?.name||'?'} → ${B?.name||'?'}`;const ar=arrOf(x);if(hasT(x.start))sub=fT(st)+(ar?'–'+fT(ar):'')+(x.dur&&!hasT(x.end)?` (${hm(x.dur)})`:'')+', '+sub;else if(x.dur)sub=hm(x.dur)+', '+sub}
+ else if(x.type==='hotel'&&x.end){const n=nights(x);sub=`${n} night${n===1?'':'s'}, until ${fD(P(x.end))}`}else sub=TYPES.find(t=>t[0]===x.type)?.[1]||'';
+ if(x.choice)sub=x.choice+', '+sub;
+ if(x.options?.length&&!x.chosen)sub=`${x.options.length} option${x.options.length>1?'s':''} to compare, `+sub;
+ if(x.notes)sub+=', '+x.notes;
  const need=needs(x),done=!need.length;
- return`<button class="it ${done?'done':'todo'} ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)};--c:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}${(t=>t?`<span class="ttag ${t[1]}">${t[0]}</span>`:'')(flightTag(x))}</div><div class="s">${esc(sub)}</div>${done?'<div class="ok">✓ All set</div>':`<div class="need">Needs ${esc(need.join(' · '))}</div>`}</span><span class="p">${rowPrice(x)}<br>${chip(x)}</span></button>`}
+ return`<button class="it ${done?'done':'todo'} ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)};--c:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}${(t=>t?`<span class="ttag ${t[1]}">${t[0]}</span>`:'')(flightTag(x))}</div><div class="s">${esc(sub)}</div>${done?'<div class="ok">✓ All set</div>':`<div class="need">Needs ${esc(need.join(', '))}</div>`}</span><span class="p">${rowPrice(x)}<br>${chip(x)}</span></button>`}
 function needs(x){const n=[],g=groupOf(x),hasPrice=g.length>1?g.some(priced):priced(x);
  if(x.status!=='booked')n.push(x.options?.length&&!x.chosen?'a choice':'booking');
  if(!hasPrice)n.push('price');
@@ -506,17 +506,17 @@ function needs(x){const n=[],g=groupOf(x),hasPrice=g.length>1?g.some(priced):pri
  return n}
 function rowPrice(x){const g=groupOf(x);if(g.length<2){if(!priced(x)&&x.options?.length&&!x.chosen){const m=Math.min(...x.options.map(o=>optTot(x,o)).filter(v=>v!=null));return isFinite(m)?`<span class="muted" style="font-size:12px;font-weight:600">from</span> ${kr(m)}`:'<span class="muted">–</span>'}return priceTxt(x)||'<span class="muted">–</span>'}
  if(g[0].id!==x.id)return'<span class="muted" style="font-weight:600">Included</span>';
- const t=gsum(g);return t==null?`<span class="muted">– · ${g.length} ${gword(g)}</span>`:`${kr(t)}<span class="muted" style="font-weight:600;font-size:12px;display:block">${journey(g)?.type==='return'?'return, ':'for '}${g.length} ${gword(g)}</span>`}
+ const t=gsum(g);return t==null?`<span class="muted">${g.length} ${gword(g)}</span>`:`${kr(t)}<span class="muted" style="font-weight:600;font-size:12px;display:block">${journey(g)?.type==='return'?'return, ':'for '}${g.length} ${gword(g)}</span>`}
 function renderTrip(){
  const el=$('p-trip');if(!S.ready){el.innerHTML='<div class="empty">Loading the trip…</div>';return}
  if(!S.items.length){el.innerHTML='<div class="empty">No places yet. Use <b>Place</b> on the map to add the first one.</div>';return}
  const g=gaps(),planHotels=S.items.filter(x=>x.type==='hotel'&&x.status==='plan').length;
  let h='<h2>Itinerary</h2>';
  if(g.length)h+=`<div class="alert"><b>${g.length} night${g.length>1?'s':''} without a bed:</b> ${g.map(fD).join(', ')}</div>`;
- else if(planHotels)h+=`<div class="alert"><b>Every night has a stay planned</b> · ${planHotels} still to book</div>`;
+ else if(planHotels)h+=`<div class="alert"><b>Every night has a stay planned</b>, ${planHotels} still to book</div>`;
  else h+=`<div class="alert good"><b>Every night is booked.</b></div>`;
  const todo=sorted().filter(x=>x.kind==='leg'||x.type!=='airport').filter(x=>needs(x).length).length,all=sorted().filter(x=>x.kind==='leg'||x.type!=='airport').length;
- h+=`<div class="muted" style="font-size:14px;margin:-4px 0 6px"><b style="color:var(--ok)">${all-todo} of ${all}</b> fully planned · ${todo} still need something</div>`;
+ h+=`<div class="muted" style="font-size:14px;margin:-4px 0 6px"><b style="color:var(--ok)">${all-todo} of ${all}</b> fully planned, ${todo} still need something</div>`;
  const groups={};for(const x of sorted()){const k=DK(P(x.start));(groups[k]=groups[k]||[]).push(x)}
  for(const k of Object.keys(groups).sort())h+=`<div class="day"><div>${esc(fD(P(k)))}</div>${groups[k].map(itemRow).join('')}</div>`;
  const loose=S.items.filter(x=>!x.start&&x.kind==='place'&&x.type!=='airport');
@@ -567,12 +567,12 @@ function renderTime(){
  const sum=(f)=>{const o={};for(const x of stays){const k=f(x);if(k)o[k]=(o[k]||0)+nights(x)}return Object.entries(o).sort((a,b)=>b[1]-a[1])};
  const city=sum(x=>x.name.split(',')[0].trim()),isl=sum(x=>areaOf(x)[0]),ctry=sum(x=>areaOf(x)[1]||null);
  const MN={flight:'Flights',ferry:'Ferries',boat:'Boats',car:'Car / transfer',bus:'Bus'};
- const bars=(rows,unit,c)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return rows.map(([k,v,sub])=>`<div class="trow"><span class="k" title="${esc(k)}">${esc(k)}</span><span class="bar"><i style="width:${v/mx*100}%;--c:${c}"></i></span><span class="v">${unit(v)}${sub?`<span class="muted" style="font-weight:600"> · ${sub}</span>`:''}</span></div>`).join('')};
+ const bars=(rows,unit,c)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return rows.map(([k,v,sub])=>`<div class="trow"><span class="k" title="${esc(k)}">${esc(k)}</span><span class="bar"><i style="width:${v/mx*100}%;--c:${c}"></i></span><span class="v">${unit(v)}${sub?`<span class="muted" style="font-weight:600">, ${sub}</span>`:''}</span></div>`).join('')};
  const nn=n=>`${n} night${n===1?'':'s'}`;
  let h=`<h2 style="margin-top:28px">Where the time goes</h2><div class="tstats"><div>Trip<b>${dh((r[1]-r[0])/6e4)}</b></div><div>Travelling<b>${hm(transit)}</b></div><div>Layovers<b>${hm(layT)}</b></div></div>`;
  h+='<h3>Travel time by type</h3>'+(Object.keys(byMode).length?bars(Object.entries(byMode).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[MN[k]||k,v]),hm,'var(--fly)'):'<p class="muted" style="margin:0">Add departure and arrival times to routes to see this.</p>');
  if(missing)h+=`<p class="muted" style="font-size:13px;margin:6px 0 0">${missing} route${missing>1?'s have':' has'} no arrival time yet, so ${missing>1?'they are':'it is'} not counted.</p>`;
- h+='<h3>Layovers between flights</h3>'+(lays.length?lays.map(([p,m,a,b])=>`<div class="lay"><span>${esc(p?.name||'?')}<span class="muted"> · ${esc(fD(P(a.end)))}, ${esc(a.name||'')} → ${esc(b.name||'')}</span></span><b>${hm(m)}</b></div>`).join(''):'<p class="muted" style="margin:0">No connections yet.</p>');
+ h+='<h3>Layovers between flights</h3>'+(lays.length?lays.map(([p,m,a,b])=>`<div class="lay"><span>${esc(p?.name||'?')}<span class="muted">, ${esc(fD(P(a.end)))}, ${esc(a.name||'')} → ${esc(b.name||'')}</span></span><b>${hm(m)}</b></div>`).join(''):'<p class="muted" style="margin:0">No connections yet.</p>');
  h+='<h3>Nights per country</h3>'+bars(ctry,nn,'var(--sea2)')+'<h3>Nights per island or area</h3>'+bars(isl,nn,'var(--road)')+'<h3>Nights per place</h3>'+bars(city,nn,'#4338ca');
  h+=`<p class="muted" style="font-size:13px;margin:10px 0 0">Flight times are worked out across time zones. Islands are guessed from where each stay is on the map; set "Island or area" on a stay to change it.</p>`;
  return h}
@@ -600,13 +600,13 @@ function renderTix(){
  for(const[k,xs] of Object.entries(groups).sort((a,b)=>(P(a[1][0].start)||0)-(P(b[1][0].start)||0))){xs.sort((a,b)=>(P(a.start)||0)-(P(b.start)||0));const ref=xs[0].ref,al=air(xs[0]),gname=!ref&&al&&xs.length>1?(AL[al]||al)+' flights':'';
   const tot=xs.reduce((s,x)=>s+(sek(x)||0),0),allPaid=xs.every(x=>x.paid);
   const jj=journey(xs),jt=jj?.type==='return'?'Return booking':jj?.type==='multi'?'Multi-city booking':jj?'One-way':'';
-  h+=`<div class="tk"><div class="top"><div><small>${ref?'Booking code':'Booking'}${jt?' · '+jt:''}</small><div class="ref">${esc(ref||gname||lbl(xs[0]))}</div></div>${ref?`<button class="btn" data-copy="${esc(ref)}">Copy</button>`:''}</div>`;
-  const heads=jj?.type==='return'?new Map([[jj.out[0].id,'Outbound · '+fD(P(jj.out[0].start))],[jj.back[0].id,'Return · '+fD(P(jj.back[0].start))]]):new Map();
+  h+=`<div class="tk"><div class="top"><div><small>${jt?jt+(ref?', code':''):ref?'Booking code':'Booking'}</small><div class="ref">${esc(ref||gname||lbl(xs[0]))}</div></div>${ref?`<button class="btn" data-copy="${esc(ref)}">Copy</button>`:''}</div>`;
+  const heads=jj?.type==='return'?new Map([[jj.out[0].id,'Outbound, '+fD(P(jj.out[0].start))],[jj.back[0].id,'Return, '+fD(P(jj.back[0].start))]]):new Map();
   for(const x of xs){const a=P(x.start),b=P(x.end);if(heads.has(x.id))h+=`<div class="segh">${esc(heads.get(x.id))}</div>`;
    if(x.kind==='leg'){const A=byId(x.from),B=byId(x.to);const code=n=>esc((n?.name||'').match(/\(([A-Z]{3})\)/)?.[1]||(n?.name||'?').slice(0,3).toUpperCase());
     h+=`<a href="#" class="seg" data-sel="${esc(x.id)}" style="color:inherit;text-decoration:none"><div><b>${code(A)}</b>${a&&hasT(x.start)?esc(fT(a)):''}</div><div class="mid">${esc(x.name||'')}<br>${a?esc(fD(a)):''}</div><div><b>${code(B)}</b>${b&&hasT(x.end)?esc(fT(b)):''}</div></a>`}
    else h+=`<a href="#" class="seg" data-sel="${esc(x.id)}" style="color:inherit;text-decoration:none;grid-template-columns:1fr;text-align:left"><div><b style="font-size:18px">${esc(x.name)}</b><span class="muted">${a?esc(fD(a)):''}${b?' – '+esc(fD(b)):''}</span></div></a>`}
-  const gk=xs.map(x=>x.id).join(',');h+=`<div class="foot"><span>${jj?.type==='return'?'Return, ':''}${xs.length} item${xs.length>1?'s':''}${tot?' · <b>'+kr(tot)+'</b>':''} ${allPaid?'<span class="chip paid">Paid</span>':'<span class="chip due">Not paid</span>'}</span><button class="btn" data-bprice="${esc(gk)}">${tot?'Edit price':'Add price'}</button></div></div>`}
+  const gk=xs.map(x=>x.id).join(',');h+=`<div class="foot"><span>${jj?.type==='return'?'Return, ':''}${xs.length} item${xs.length>1?'s':''}${tot?', <b>'+kr(tot)+'</b>':''} ${allPaid?'<span class="chip paid">Paid</span>':'<span class="chip due">Not paid</span>'}</span><button class="btn" data-bprice="${esc(gk)}">${tot?'Edit price':'Add price'}</button></div></div>`}
  el.innerHTML=h;
 }
 
@@ -638,7 +638,7 @@ function openEditor(x,fresh=false){
  if(leg)h+=`<label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="booked">Booked</button></div></label>`;
  const grp=fresh?[draft]:groupOf(byId(draft.id)||draft);
  if(!fresh&&grp.length<2){const n=(draft.options||[]).length;h+=`<div class="w"><button type="button" class="btn" id="e-opts" style="width:100%">${n?`Compare options (${n})`:'Compare options for this '+(leg?'route':'stay')}</button></div>`}
- if(grp.length>1){const t=gsum(grp);h+=`<div class="w alert" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:12px"><span>Booked together with ${grp.length-1} other ${grp.length>2?'items':'item'}${t!=null?' · <b>'+kr(t)+'</b> in total':''}. The price is set for the whole booking.</span><button type="button" class="btn" id="e-bp" style="flex:none">Edit price</button></div><label class="w">Booking code<input id="e-ref" value="${esc(draft.ref||'')}" autocomplete="off"></label><label class="w">Notes<textarea id="e-notes">${esc(draft.notes||'')}</textarea></label></div>`}else
+ if(grp.length>1){const t=gsum(grp);h+=`<div class="w alert" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:12px"><span>Booked together with ${grp.length-1} other ${grp.length>2?'items':'item'}${t!=null?', <b>'+kr(t)+'</b> in total':''}. The price is set for the whole booking.</span><button type="button" class="btn" id="e-bp" style="flex:none">Edit price</button></div><label class="w">Booking code<input id="e-ref" value="${esc(draft.ref||'')}" autocomplete="off"></label><label class="w">Notes<textarea id="e-notes">${esc(draft.notes||'')}</textarea></label></div>`}else
  h+=`<label>Price<input id="e-price" type="number" step="any" inputmode="decimal" value="${esc(draft.price??'')}" placeholder="0"></label><label>Currency<select id="e-cur">${opt(CURS.map(c=>[c,c]),draft.cur||'SEK')}</select></label>
  <label class="sw"><input type="checkbox" id="e-paid" ${draft.paid?'checked':''}>Paid</label><label>Paid by<select id="e-payer">${opt([...pp.map(p=>[p,p]),['both','Split 50/50, settled']],draft.payer||pp[0])}</select></label>
  <label>For<select id="e-for">${opt([['both','Both of us'],...pp.map(p=>[p,p+' only'])],draft.forWho||'both')}</select></label><label>Booking code<input id="e-ref" value="${esc(draft.ref||'')}" autocomplete="off"></label>
