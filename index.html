@@ -164,6 +164,12 @@ h3{font-size:15px;margin:22px 0 8px;font-weight:800}
 .day>div:first-child{font-size:13px;font-weight:800;color:var(--mute);margin-bottom:6px}
 .it{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
 .it:hover{background:var(--soft)}
+.it.done{background:color-mix(in srgb,var(--ok) 7%,var(--bg));border-color:color-mix(in srgb,var(--ok) 30%,var(--line))}
+.it.todo{border-style:dashed;border-width:1.5px;background:transparent}
+.it.todo .ic{background:transparent!important;color:var(--c);box-shadow:inset 0 0 0 2px var(--c)}
+.it.todo .t{font-weight:600}
+.it .need{font-size:12px;font-weight:700;color:var(--warn);line-height:1.3;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .ok{font-size:12px;font-weight:700;color:var(--ok);line-height:1.3;margin-top:2px}
 .it.sel{border-color:var(--fly);box-shadow:0 0 0 1px var(--fly)}
 .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff}
 .ic svg{width:18px;height:18px}
@@ -478,7 +484,14 @@ function itemRow(x){
  if(x.choice)sub=x.choice+' · '+sub;
  if(x.options?.length&&!x.chosen)sub=`${x.options.length} option${x.options.length>1?'s':''} to compare · `+sub;
  if(x.notes)sub+=' · '+x.notes;
- return`<button class="it ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}</div><div class="s">${esc(sub)}</div></span><span class="p">${rowPrice(x)}<br>${chip(x)}</span></button>`}
+ const need=needs(x),done=!need.length;
+ return`<button class="it ${done?'done':'todo'} ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)};--c:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}</div><div class="s">${esc(sub)}</div>${done?'<div class="ok">✓ All set</div>':`<div class="need">Needs ${esc(need.join(' · '))}</div>`}</span><span class="p">${rowPrice(x)}<br>${chip(x)}</span></button>`}
+function needs(x){const n=[],g=groupOf(x),hasPrice=g.length>1?g.some(priced):priced(x);
+ if(x.status!=='booked')n.push(x.options?.length&&!x.chosen?'a choice':'booking');
+ if(!hasPrice)n.push('price');
+ if(x.kind==='leg'){if(!hasT(x.start))n.push('departure time');if(!hasT(x.end))n.push('arrival time')}
+ else if(x.type==='hotel'&&(!x.start||!x.end))n.push('dates');
+ return n}
 function rowPrice(x){const g=groupOf(x);if(g.length<2){if(!priced(x)&&x.options?.length&&!x.chosen){const m=Math.min(...x.options.map(o=>optTot(x,o)).filter(v=>v!=null));return isFinite(m)?`<span class="muted" style="font-size:12px;font-weight:600">from</span> ${kr(m)}`:'<span class="muted">–</span>'}return priceTxt(x)||'<span class="muted">–</span>'}
  if(g[0].id!==x.id)return'<span class="muted" style="font-weight:600">Included</span>';
  const t=gsum(g);return t==null?`<span class="muted">– · ${g.length} ${gword(g)}</span>`:`${kr(t)}<span class="muted" style="font-weight:600;font-size:12px;display:block">for ${g.length} ${gword(g)}</span>`}
@@ -490,6 +503,8 @@ function renderTrip(){
  if(g.length)h+=`<div class="alert"><b>${g.length} night${g.length>1?'s':''} without a bed:</b> ${g.map(fD).join(', ')}</div>`;
  else if(planHotels)h+=`<div class="alert"><b>Every night has a stay planned</b> · ${planHotels} still to book</div>`;
  else h+=`<div class="alert good"><b>Every night is booked.</b></div>`;
+ const todo=sorted().filter(x=>x.kind==='leg'||x.type!=='airport').filter(x=>needs(x).length).length,all=sorted().filter(x=>x.kind==='leg'||x.type!=='airport').length;
+ h+=`<div class="muted" style="font-size:14px;margin:-4px 0 6px"><b style="color:var(--ok)">${all-todo} of ${all}</b> fully planned · ${todo} still need something</div>`;
  const groups={};for(const x of sorted()){const k=DK(P(x.start));(groups[k]=groups[k]||[]).push(x)}
  for(const k of Object.keys(groups).sort())h+=`<div class="day"><div>${esc(fD(P(k)))}</div>${groups[k].map(itemRow).join('')}</div>`;
  const loose=S.items.filter(x=>!x.start&&x.kind==='place'&&x.type!=='airport');
