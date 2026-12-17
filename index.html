@@ -185,12 +185,13 @@ h3{font-size:15px;margin:22px 0 8px;font-weight:800}
 .chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;margin-top:2px}
 .chip.paid{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
 .chip.due{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.chip.site{background:color-mix(in srgb,var(--sea2) 18%,transparent);color:var(--sea2)}
 .chip.plan{background:var(--soft);color:var(--mute)}
 .big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .big b{font-size:40px;line-height:1;font-weight:800}
 .stack{display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--soft);margin:14px 0 8px}
 .stack i{display:block;height:100%}
-.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:13px}
+.legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-size:13px}
 .legend div b{display:block;font-size:17px;color:var(--ink)}
 .legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--c)}
 .row{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:14px;padding:5px 0}
@@ -281,6 +282,7 @@ textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:1
 .fg input,.fg select,.fg textarea{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px;color:var(--ink);width:100%}
 .fg textarea{height:80px;padding:10px}
 .seg2{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:10px;padding:3px;height:44px}
+.seg2#e-st{grid-template-columns:repeat(3,minmax(0,1fr))}
 .seg2 button{border:0;background:none;border-radius:8px;font-weight:700;font-size:14px;color:var(--mute)}
 .seg2 button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
 .sw{flex-direction:row!important;align-items:center;gap:10px!important;height:44px;font-size:15px!important;color:var(--ink)!important}
@@ -352,10 +354,10 @@ const SEED={settings:{rates:{SEK:1,HKD:1.3,PHP:0.17,EUR:11,USD:10.2},people:['Lu
 {id:'cor',kind:'place',type:'hotel',name:'Coron',lat:11.9986,lng:120.2043,start:'2027-02-15',end:'2027-02-19',status:'plan',cur:'PHP',price:null},
 {id:'hk2',kind:'place',type:'hotel',name:'Hong Kong, last night',lat:22.3193,lng:114.1694,start:'2027-02-19',end:'2027-02-20',status:'plan',cur:'HKD',price:null},
 {id:'l1',kind:'leg',mode:'flight',name:'Hong Kong → Cebu',from:'hkg',to:'ceb',start:'2027-02-03T10:00',status:'plan',cur:'SEK',price:null},
-{id:'l2',kind:'leg',mode:'car',name:'Private car to Moalboal',from:'ceb',to:'moal',start:'2027-02-03T15:00',status:'plan',cur:'PHP',price:null},
-{id:'l3',kind:'leg',mode:'ferry',name:'Ferry via Cebu City to Bohol',from:'moal',to:'pang',start:'2027-02-06T10:00',status:'plan',cur:'PHP',price:null},
+{id:'l2',kind:'leg',mode:'car',name:'Private car to Moalboal',from:'ceb',to:'moal',start:'2027-02-03T15:00',status:'onsite',cur:'PHP',price:null},
+{id:'l3',kind:'leg',mode:'ferry',name:'Ferry via Cebu City to Bohol',from:'moal',to:'pang',start:'2027-02-06T10:00',status:'onsite',cur:'PHP',price:null},
 {id:'l4',kind:'leg',mode:'flight',name:'Panglao → El Nido',from:'pang',to:'eln',start:'2027-02-10T10:00',status:'plan',cur:'PHP',price:null},
-{id:'l5',kind:'leg',mode:'ferry',name:'Ferry El Nido → Coron',from:'eln',to:'cor',start:'2027-02-15T08:00',status:'plan',cur:'PHP',price:null},
+{id:'l5',kind:'leg',mode:'ferry',name:'Ferry El Nido → Coron',from:'eln',to:'cor',start:'2027-02-15T08:00',status:'onsite',cur:'PHP',price:null},
 {id:'l6',kind:'leg',mode:'flight',name:'Coron → Hong Kong',from:'cor',to:'hkg',start:'2027-02-19T10:00',status:'plan',cur:'SEK',price:null,notes:'Probably via Manila'}
 ]};
 SEED.items.forEach((x,i)=>x.created=i);
@@ -482,7 +484,7 @@ function nights(x){const a=P(x.start),b=P(x.end);if(!a||!b)return 0;return Math.
 function cat(x){if(x.kind==='leg')return x.mode==='flight'?'Flights':'Transport';return{hotel:'Stays',activity:'Activities',sight:'Activities',food:'Food & drink'}[x.type]||'Other'}
 const CATC={Flights:'var(--fly)',Stays:'#4338ca',Transport:'var(--road)',Activities:'var(--sea2)','Food & drink':'#c2410c',Other:'var(--mute)'};
 function priceTxt(x){const v=sek(x);if(v==null)return'';const c=x.cur||'SEK';return c==='SEK'?kr(v):`${NF.format(+x.price)} ${esc(c)}`}
-function chip(x){if(x.status==='plan')return'<span class="chip plan">Plan</span>';if(x.paid)return'<span class="chip paid">Paid</span>';return'<span class="chip due">Not paid</span>'}
+function chip(x){if(x.status==='plan')return'<span class="chip plan">Plan</span>';if(x.status==='onsite')return'<span class="chip site">On the spot</span>';if(x.paid)return'<span class="chip paid">Paid</span>';return'<span class="chip due">Not paid</span>'}
 
 /* ---------- header ---------- */
 function renderHead(){
@@ -506,7 +508,7 @@ function itemRow(x){
  const need=needs(x),done=!need.length;
  return`<button class="it ${done?'done':'todo'} ${S.sel===x.id?'sel':''}" data-id="${esc(x.id)}"><span class="ic" style="background:${col(x)};--c:${col(x)}">${svg(icon(x))}</span><span><div class="t">${esc(lbl(x))}${(t=>t?`<span class="ttag ${t[1]}">${t[0]}</span>`:'')(flightTag(x))}</div><div class="s">${esc(sub)}</div>${done?'<div class="ok">✓ All set</div>':`<div class="need">Needs ${esc(need.join(', '))}</div>`}</span><span class="p">${rowPrice(x)}<br>${chip(x)}</span></button>`}
 function needs(x){const n=[],g=groupOf(x),hasPrice=g.length>1?g.some(priced):priced(x);
- if(x.status!=='booked')n.push(x.options?.length&&!x.chosen?'a choice':'booking');
+ if(x.status==='plan')n.push(x.options?.length&&!x.chosen?'a choice':'booking');
  if(!hasPrice)n.push('price');
  if(x.kind==='leg'){if(!hasT(x.start))n.push('departure time');if(!hasT(x.end)&&!x.dur)n.push('arrival time or duration')}
  else if(x.type==='hotel'&&(!x.start||!x.end))n.push('dates');
@@ -535,16 +537,16 @@ function renderTrip(){
 function renderMoney(){
  const el=$('p-money');if(!S.ready){el.innerHTML='';return}
  const all=S.items.filter(x=>x.kind==='leg'||x.type!=='airport');
- let paid=0,due=0,plan=0;const cats={};
- for(const x of all){const v=sek(x);if(v==null)continue;if(x.status==='plan')plan+=v;else if(x.paid)paid+=v;else due+=v;cats[cat(x)]=(cats[cat(x)]||0)+v}
- const tot=paid+due+plan||1,missing=all.filter(x=>!priced(x)&&(x.status==='booked'||x.type==='hotel'||x.kind==='leg'));
+ let paid=0,due=0,plan=0,site=0;const cats={};
+ for(const x of all){const v=sek(x);if(v==null)continue;if(x.status==='plan')plan+=v;else if(x.status==='onsite')site+=v;else if(x.paid)paid+=v;else due+=v;cats[cat(x)]=(cats[cat(x)]||0)+v}
+ const tot=paid+due+plan+site||1,missing=all.filter(x=>!priced(x)&&(x.status==='booked'||x.type==='hotel'||x.kind==='leg'));
  const [p1,p2]=people();const bal={[p1]:0,[p2]:0},spent={[p1]:0,[p2]:0};
  for(const x of all){const v=sek(x);if(v==null||x.status==='plan'||!x.paid)continue;const pay=x.payer||p1;const fw=x.forWho||'both';if(pay==='both'){spent[p1]+=v/2;spent[p2]+=v/2;continue}spent[pay]=(spent[pay]||0)+v;bal[pay]=(bal[pay]||0)+v;if(fw==='both'){bal[p1]-=v/2;bal[p2]-=v/2}else bal[fw]=(bal[fw]||0)-v}
  const owes=bal[p1]>0.5?`${esc(p2)} owes ${esc(p1)} ${kr(bal[p1])}`:bal[p2]>0.5?`${esc(p1)} owes ${esc(p2)} ${kr(bal[p2])}`:'You are even';
  const dueL=all.filter(x=>x.status==='booked'&&!x.paid);
- let h=`<h2>Money</h2><div class="big"><b>${kr(paid+due+plan)}</b><span class="muted">whole trip so far</span></div>
- <div class="stack"><i style="width:${paid/tot*100}%;background:var(--ok)"></i><i style="width:${due/tot*100}%;background:var(--warn)"></i><i style="width:${plan/tot*100}%;background:var(--mute);opacity:.45"></i></div>
- <div class="legend"><div><span style="--c:var(--ok)">Paid</span><b>${kr(paid)}</b></div><div><span style="--c:var(--warn)">To pay</span><b>${kr(due)}</b></div><div><span style="--c:var(--mute)">Planned</span><b>${kr(plan)}</b></div></div>`;
+ let h=`<h2>Money</h2><div class="big"><b>${kr(paid+due+plan+site)}</b><span class="muted">whole trip so far</span></div>
+ <div class="stack"><i style="width:${paid/tot*100}%;background:var(--ok)"></i><i style="width:${due/tot*100}%;background:var(--warn)"></i><i style="width:${site/tot*100}%;background:var(--sea2)"></i><i style="width:${plan/tot*100}%;background:var(--mute);opacity:.45"></i></div>
+ <div class="legend"><div><span style="--c:var(--ok)">Paid</span><b>${kr(paid)}</b></div><div><span style="--c:var(--warn)">To pay</span><b>${kr(due)}</b></div><div><span style="--c:var(--sea2)">On the spot</span><b>${kr(site)}</b></div><div><span style="--c:var(--mute)">Planned</span><b>${kr(plan)}</b></div></div>${site?`<p class="muted" style="font-size:13px;margin:8px 0 0">About <b style="color:var(--ink)">${kr(site)}</b> to pay on the spot during the trip. Bring cash or card budget for it.</p>`:''}`;
  if(missing.length)h+=`<div class="alert" style="margin-top:14px"><b>${missing.length} item${missing.length>1?'s':''} without a price</b>, so the total is too low. ${missing.slice(0,4).map(x=>`<a href="#" data-edit="${esc(x.id)}">${esc(lbl(x))}</a>`).join(', ')}${missing.length>4?' and more':''}</div>`;
  const cs=Object.entries(cats).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...cs.map(c=>c[1]));
  if(cs.length)h+='<h3>By category</h3>'+cs.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><span class="bar"><i style="width:${v/mx*100}%;--c:${CATC[k]}"></i></span><span class="v">${kr(v)}</span></div>`).join('');
@@ -640,11 +642,11 @@ function openEditor(x,fresh=false){
  const pp=people();
  let h='<div class="fg">';
  if(leg)h+=`<label>From<select id="e-from">${opt(places,draft.from)}</select></label><label>To<select id="e-to">${opt(places,draft.to)}</select></label><label>How<select id="e-mode">${opt(MODES,draft.mode)}</select></label><label>Name or flight no.<input id="e-name" value="${esc(draft.name||'')}" placeholder="e.g. PR 2782"></label>`;
- else h+=`${fresh?`<label class="w">Pick a known spot<select id="e-spot"><option value="">Or type your own below</option>${SPOTS.map((s,i)=>`<option value="${i}">${esc(s[0])}</option>`).join('')}</select></label>`:''}<label class="w">Name<input id="e-name" value="${esc(draft.name||'')}" placeholder="e.g. Hotel name"></label><label>Type<select id="e-type">${opt(TYPES,draft.type)}</select></label><label>Island or area<input id="e-area" value="${esc(draft.area||'')}" placeholder="${esc(draft.lat!=null?areaOf({...draft,area:''})[0]:'')}" autocomplete="off"></label><label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="booked">Booked</button></div></label>`;
+ else h+=`${fresh?`<label class="w">Pick a known spot<select id="e-spot"><option value="">Or type your own below</option>${SPOTS.map((s,i)=>`<option value="${i}">${esc(s[0])}</option>`).join('')}</select></label>`:''}<label class="w">Name<input id="e-name" value="${esc(draft.name||'')}" placeholder="e.g. Hotel name"></label><label>Type<select id="e-type">${opt(TYPES,draft.type)}</select></label><label>Island or area<input id="e-area" value="${esc(draft.area||'')}" placeholder="${esc(draft.lat!=null?areaOf({...draft,area:''})[0]:'')}" autocomplete="off"></label><label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="onsite" title="Buy it there, on the trip">On the spot</button><button type="button" data-v="booked">Booked</button></div></label>`;
  h+=`<label>${leg?'Departs':'From / check-in'}<input id="e-start" type="${dt}" value="${esc(v(draft.start))}"></label><label>${leg?'Arrives':'To / check-out'}<input id="e-end" type="${dt}" value="${esc(v(draft.end))}"></label>`;
  if(leg)h+=`<label class="w">Duration <span style="font-weight:400">(instead of an exact arrival time)</span><input id="e-dur" value="${esc(draft.dur?hm(draft.dur):'')}" placeholder="e.g. 3h 30m, 2.5 or 45m" autocomplete="off"></label>`;
  if(leg)h+=`<label class="sw w"><input type="checkbox" id="e-onmap" ${onMap(draft)?'checked':''}>Show this route on the map</label>`;
- if(leg)h+=`<label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="booked">Booked</button></div></label>`;
+ if(leg)h+=`<label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="onsite" title="Buy it there, on the trip">On the spot</button><button type="button" data-v="booked">Booked</button></div></label>`;
  const grp=fresh?[draft]:groupOf(byId(draft.id)||draft);
  if(!fresh&&grp.length<2){const n=(draft.options||[]).length;h+=`<div class="w"><button type="button" class="btn" id="e-opts" style="width:100%">${n?`Compare options (${n})`:'Compare options for this '+(leg?'route':'stay')}</button></div>`}
  if(grp.length>1){const t=gsum(grp);h+=`<div class="w alert" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:12px"><span>Booked together with ${grp.length-1} other ${grp.length>2?'items':'item'}${t!=null?', <b>'+kr(t)+'</b> in total':''}. The price is set for the whole booking.</span><button type="button" class="btn" id="e-bp" style="flex:none">Edit price</button></div><label class="w">Booking code<input id="e-ref" value="${esc(draft.ref||'')}" autocomplete="off"></label><label class="w">Notes<textarea id="e-notes">${esc(draft.notes||'')}</textarea></label></div>`}else
