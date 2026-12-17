@@ -491,7 +491,7 @@ function renderHead(){
 /* ---------- trip tab ---------- */
 function itemRow(x){
  const st=P(x.start);let sub='';
- if(x.kind==='leg'){const A=byId(x.from),B=byId(x.to);sub=`${A?.name||'?'} → ${B?.name||'?'}`;if(hasT(x.start))sub=fT(st)+(x.end&&hasT(x.end)?'–'+fT(P(x.end)):'')+' · '+sub}
+ if(x.kind==='leg'){const A=byId(x.from),B=byId(x.to);sub=`${A?.name||'?'} → ${B?.name||'?'}`;const ar=arrOf(x);if(hasT(x.start))sub=fT(st)+(ar?'–'+fT(ar):'')+(x.dur&&!hasT(x.end)?` (${hm(x.dur)})`:'')+' · '+sub;else if(x.dur)sub=hm(x.dur)+' · '+sub}
  else if(x.type==='hotel'&&x.end){const n=nights(x);sub=`${n} night${n===1?'':'s'} · until ${fD(P(x.end))}`}else sub=TYPES.find(t=>t[0]===x.type)?.[1]||'';
  if(x.choice)sub=x.choice+' · '+sub;
  if(x.options?.length&&!x.chosen)sub=`${x.options.length} option${x.options.length>1?'s':''} to compare · `+sub;
@@ -501,7 +501,7 @@ function itemRow(x){
 function needs(x){const n=[],g=groupOf(x),hasPrice=g.length>1?g.some(priced):priced(x);
  if(x.status!=='booked')n.push(x.options?.length&&!x.chosen?'a choice':'booking');
  if(!hasPrice)n.push('price');
- if(x.kind==='leg'){if(!hasT(x.start))n.push('departure time');if(!hasT(x.end))n.push('arrival time')}
+ if(x.kind==='leg'){if(!hasT(x.start))n.push('departure time');if(!hasT(x.end)&&!x.dur)n.push('arrival time or duration')}
  else if(x.type==='hotel'&&(!x.start||!x.end))n.push('dates');
  return n}
 function rowPrice(x){const g=groupOf(x);if(g.length<2){if(!priced(x)&&x.options?.length&&!x.chosen){const m=Math.min(...x.options.map(o=>optTot(x,o)).filter(v=>v!=null));return isFinite(m)?`<span class="muted" style="font-size:12px;font-weight:600">from</span> ${kr(m)}`:'<span class="muted">–</span>'}return priceTxt(x)||'<span class="muted">–</span>'}
@@ -551,7 +551,10 @@ function renderMoney(){
 const AREAS=[['Hong Kong','Hong Kong',22.1,22.6,113.8,114.5],['Panglao','Philippines',9.5,9.65,123.7,123.9],['Bohol','Philippines',9.5,10.25,123.7,124.65],['Mactan','Philippines',10.2,10.36,123.93,124.06],['Cebu','Philippines',9.4,11.3,123.25,124.1],['Busuanga & Coron','Philippines',11.7,12.4,119.8,120.4],['Palawan','Philippines',8.3,11.6,117,119.9],['Negros','Philippines',9,11,122.3,123.25],['Panay','Philippines',10.4,11.9,121.8,123.2],['Siquijor','Philippines',9.1,9.3,123.45,123.7],['Luzon','Philippines',12.5,18.7,119.7,124.3],['Mindoro','Philippines',12.1,13.6,120.3,121.6],['Mindanao','Philippines',5.5,9.9,121.8,126.7]];
 const areaOf=x=>{if(x.area)return[x.area,x.country||''];for(const[a,c,la1,la2,lo1,lo2] of AREAS)if(x.lat>=la1&&x.lat<=la2&&x.lng>=lo1&&x.lng<=lo2)return[a,c];return[x.name.split(',')[0],'']};
 const tzOf=x=>x.tz!=null?+x.tz:x.lng>95&&x.lng<135?8:x.lng>45&&x.lng<62?4:x.lng>-10&&x.lng<30&&x.lat>35?1:Math.round(x.lng/15);
-function legMins(x){const a=P(x.start),b=P(x.end),A=byId(x.from),B=byId(x.to);if(!a||!b||!hasT(x.start)||!hasT(x.end)||!A||!B)return null;const m=((b-a)/6e4)-(tzOf(B)-tzOf(A))*60;return m>0?m:null}
+const parseDur=t=>{t=String(t||'').trim().toLowerCase().replace(',','.');if(!t)return null;let m=t.match(/^(\d+):(\d{1,2})$/);if(m)return+m[1]*60+ +m[2];
+ const h=t.match(/(\d+(?:\.\d+)?)\s*h/),mi=t.match(/(\d+)\s*m/);if(h||mi)return Math.round((h?+h[1]*60:0)+(mi?+mi[1]:0));if(/^\d+(\.\d+)?$/.test(t))return Math.round(+t*60);return null};
+function arrOf(x){if(hasT(x.end))return P(x.end);if(!x.dur||!hasT(x.start))return null;const A=byId(x.from),B=byId(x.to);return new Date(+P(x.start)+(x.dur+(A&&B?(tzOf(B)-tzOf(A))*60:0))*6e4)}
+function legMins(x){if(!hasT(x.end)&&x.dur)return x.dur;const a=P(x.start),b=P(x.end),A=byId(x.from),B=byId(x.to);if(!a||!b||!hasT(x.start)||!hasT(x.end)||!A||!B)return null;const m=((b-a)/6e4)-(tzOf(B)-tzOf(A))*60;return m>0?m:null}
 const hm=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?`${h}h${r?' '+r+'m':''}`:`${r}m`};
 const dh=m=>m>=1440*2?`${(m/1440).toFixed(1).replace('.0','')} days`:hm(m);
 function renderTime(){
@@ -630,6 +633,7 @@ function openEditor(x,fresh=false){
  if(leg)h+=`<label>From<select id="e-from">${opt(places,draft.from)}</select></label><label>To<select id="e-to">${opt(places,draft.to)}</select></label><label>How<select id="e-mode">${opt(MODES,draft.mode)}</select></label><label>Name or flight no.<input id="e-name" value="${esc(draft.name||'')}" placeholder="e.g. PR 2782"></label>`;
  else h+=`${fresh?`<label class="w">Pick a known spot<select id="e-spot"><option value="">Or type your own below</option>${SPOTS.map((s,i)=>`<option value="${i}">${esc(s[0])}</option>`).join('')}</select></label>`:''}<label class="w">Name<input id="e-name" value="${esc(draft.name||'')}" placeholder="e.g. Hotel name"></label><label>Type<select id="e-type">${opt(TYPES,draft.type)}</select></label><label>Island or area<input id="e-area" value="${esc(draft.area||'')}" placeholder="${esc(draft.lat!=null?areaOf({...draft,area:''})[0]:'')}" autocomplete="off"></label><label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="booked">Booked</button></div></label>`;
  h+=`<label>${leg?'Departs':'From / check-in'}<input id="e-start" type="${dt}" value="${esc(v(draft.start))}"></label><label>${leg?'Arrives':'To / check-out'}<input id="e-end" type="${dt}" value="${esc(v(draft.end))}"></label>`;
+ if(leg)h+=`<label class="w">Duration <span style="font-weight:400">(instead of an exact arrival time)</span><input id="e-dur" value="${esc(draft.dur?hm(draft.dur):'')}" placeholder="e.g. 3h 30m, 2.5 or 45m" autocomplete="off"></label>`;
  if(leg)h+=`<label class="sw w"><input type="checkbox" id="e-onmap" ${onMap(draft)?'checked':''}>Show this route on the map</label>`;
  if(leg)h+=`<label class="w">Status<div class="seg2" id="e-st"><button type="button" data-v="plan">Plan</button><button type="button" data-v="booked">Booked</button></div></label>`;
  const grp=fresh?[draft]:groupOf(byId(draft.id)||draft);
@@ -707,7 +711,7 @@ function saveEditor(){
  if(!draft)return;const g=i=>$(i)?.value;const leg=draft.kind==='leg';
  const x={...draft,name:g('e-name').trim(),start:g('e-start')||'',end:g('e-end')||'',ref:g('e-ref').trim(),notes:g('e-notes').trim()};
  if($('e-price'))Object.assign(x,{price:g('e-price')===''?null:+g('e-price'),cur:g('e-cur'),paid:$('e-paid').checked,payer:g('e-payer'),forWho:g('e-for')});
- if(leg){x.from=g('e-from');x.to=g('e-to');x.mode=g('e-mode');x.onMap=$('e-onmap').checked;if(x.from===x.to){toast('Pick two different places');return}}else{x.type=g('e-type');x.area=(g('e-area')||'').trim();if(!x.area)delete x.area;if(!x.name){toast('Give the place a name');return}}
+ if(leg){x.from=g('e-from');x.to=g('e-to');x.mode=g('e-mode');const dv=g('e-dur');if(dv&&dv.trim()){const d=parseDur(dv);if(d==null||d<=0){toast('Write the duration like 3h 30m, 2.5 or 45m');return}x.dur=d}else delete x.dur;x.onMap=$('e-onmap').checked;if(x.from===x.to){toast('Pick two different places');return}}else{x.type=g('e-type');x.area=(g('e-area')||'').trim();if(!x.area)delete x.area;if(!x.name){toast('Give the place a name');return}}
  if(x.paid&&x.status==='plan')x.status='booked';
  if(x.start&&x.end&&x.end<x.start){toast('End is before start');return}
  closeEditor();putItem(x);S.sel=x.id;renderAll();toast(isNew?'Added':'Saved');
