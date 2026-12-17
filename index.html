@@ -403,7 +403,20 @@ const lbl=x=>x.kind==='leg'?(x.name||`${byId(x.from)?.name||'?'} → ${byId(x.to
 
 /* ---------- store ---------- */
 let db=null;const LK='trip-hk-ph-2027';
-function loadLocal(){let d=null;try{d=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}d=d||SEED;S.items=JSON.parse(JSON.stringify(d.items));S.settings={...S.settings,...d.settings};S.shared=false;S.ready=true;renderAll()}
+const MIGR=[['cebu-2026-12-18',items=>{
+ const up=(match,data)=>{const i=items.findIndex(match);if(i>=0)items[i]={...items[i],...data};else items.push(data)};
+ const isF=(x,n)=>x.kind==='leg'&&new RegExp('^'+n.replace(' ','\\s?')+'$','i').test((x.name||'').trim());
+ up(x=>x.id==='l1'||isF(x,'5J 241'),{id:'l1',kind:'leg',mode:'flight',name:'5J 241',from:'hkg',to:'ceb',start:'2027-02-03T11:45',end:'2027-02-03T14:35',status:'booked',paid:true,price:4366,cur:'HKD',payer:'Ludvig',forWho:'both',notes:'Cebu Pacific Go Easy, 1 checked bag 20 kg each, seats 17A and 17B, HKG T2 to CEB T2',created:14});
+ const ceb=items.find(x=>x.id==='ceb')?'ceb':null,hkg=items.find(x=>x.id==='hkg')?'hkg':null;
+ const i236=items.findIndex(x=>isF(x,'5J 236'));const r={status:'booked',paid:true,price:18402,cur:'PHP',payer:'Ludvig',forWho:'both',start:'2027-02-19T17:45',end:'2027-02-19T20:50',notes:'Cebu Pacific Go Easy, 1 checked bag 20 kg each, seats 27A and 27B, CEB T2 to HKG T1'};
+ if(i236>=0)items[i236]={...items[i236],...r};else if(ceb&&hkg)items.push({id:'cp236',kind:'leg',mode:'flight',name:'5J 236',from:ceb,to:hkg,...r,created:20});
+ const l6=items.findIndex(x=>x.id==='l6'&&x.from==='cor'&&x.to==='hkg'&&x.status!=='booked');
+ if(l6>=0){if(items.some(x=>x.kind==='leg'&&x.from==='cor'&&x.to==='ceb'))items.splice(l6,1);else items[l6]={...items[l6],name:'ATR 72',to:'ceb',start:'2027-02-19T09:35',end:'2027-02-19T11:15',price:1720,cur:'SEK',notes:'Coron to Cebu, not booked yet'}}
+}]];
+function migrate(d){let done=[];try{done=JSON.parse(localStorage.getItem('trip-migr')||'[]')}catch(e){}let ch=false;
+ for(const[id,fn] of MIGR){if(done.includes(id))continue;try{fn(d.items)}catch(e){}done.push(id);ch=true}
+ if(ch)try{localStorage.setItem('trip-migr',JSON.stringify(done));localStorage.setItem(LK,JSON.stringify(d))}catch(e){}return d}
+function loadLocal(){let d=null;try{d=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}d=d||JSON.parse(JSON.stringify(SEED));d=migrate(d);S.items=JSON.parse(JSON.stringify(d.items));S.settings={...S.settings,...d.settings};S.shared=false;S.ready=true;renderAll()}
 function saveLocal(){if(db)return;try{localStorage.setItem(LK,JSON.stringify({items:S.items,settings:S.settings}))}catch(e){}}
 async function initStore(){
  const timer=setTimeout(()=>{if(!S.ready)loadLocal()},10000);
